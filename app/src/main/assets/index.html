@@ -1,0 +1,1850 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>SmartCAD Mechanical</title>
+<style>
+:root{
+  --bg:#0b1118; --panel:#111c28; --panel2:#16242f; --line:#24384c; --ink:#e6f0f8;
+  --dim:#8fa9bd; --accent:#22d3ee; --amber:#f5b53f; --pink:#f472b6; --bad:#fb7185;
+  --radius:12px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  display:flex;flex-direction:column;height:100dvh;overflow:hidden;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+button{min-height:40px;border:1px solid var(--line);background:var(--panel2);
+  border-radius:10px;padding:6px 12px;cursor:pointer}
+button:active{transform:translateY(1px)}
+button.on{background:#0e3a47;border-color:var(--accent);color:#bdf3ff}
+button.primary{background:#0e4a5c;border-color:var(--accent);color:#e8fbff;font-weight:600}
+button.danger{border-color:#5b2432;color:#fecdd3}
+button:disabled{opacity:.38;cursor:default}
+input,select,textarea{background:#0d1722;border:1px solid var(--line);border-radius:9px;
+  padding:8px 10px;min-height:40px;min-width:0}
+input[type=color]{padding:2px;width:52px}
+input[type=checkbox]{min-height:22px;width:22px;accent-color:var(--accent)}
+label{font-size:12.5px;color:var(--dim);display:flex;flex-direction:column;gap:3px}
+h2{font-size:16px;margin:2px 0 10px}
+h3{font-size:13px;margin:16px 0 8px;color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
+p{margin:6px 0;color:#c4d6e4}
+.small{font-size:12.5px;color:var(--dim)}
+/* header */
+header{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex:none}
+header .brand{font-weight:700;color:var(--accent);white-space:nowrap;font-size:15px}
+header .brand span{color:var(--ink);font-weight:600}
+#projName{flex:1;min-width:60px;background:transparent;border-color:transparent;font-weight:600}
+#projName:focus{border-color:var(--line);background:#0d1722}
+.iconbtn{width:42px;padding:6px 0;text-align:center;font-size:17px;flex:none}
+#saveState{font-size:11px;color:var(--dim);white-space:nowrap}
+/* workspace */
+#work{flex:1;display:flex;min-height:0;position:relative}
+#canvasWrap{flex:1;position:relative;min-width:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#coords{position:absolute;left:8px;bottom:8px;background:rgba(10,18,27,.85);
+  border:1px solid var(--line);border-radius:8px;padding:3px 9px;
+  font:12.5px ui-monospace,Menlo,monospace;color:#bdf3ff;pointer-events:none}
+#zoomLabel{position:absolute;right:8px;bottom:8px;background:rgba(10,18,27,.85);
+  border:1px solid var(--line);border-radius:8px;padding:3px 9px;
+  font:12.5px ui-monospace,Menlo,monospace;color:var(--dim);pointer-events:none}
+/* status + param strip */
+#status{flex:none;display:flex;gap:10px;align-items:center;padding:5px 10px;
+  background:#0d1722;border-top:1px solid var(--line);font-size:13px;min-height:34px}
+#notice{flex:1;color:#cfe6f5}
+#entCount{color:var(--dim);font-size:12px;white-space:nowrap}
+#paramStrip{flex:none;display:none;gap:8px;align-items:end;padding:8px 10px;
+  background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap;max-height:34dvh;overflow-y:auto}
+#paramStrip.show{display:flex}
+#paramStrip label{flex:none}
+#paramStrip input{width:92px}
+#paramStrip .stripTitle{font-weight:700;color:var(--amber);white-space:nowrap;padding-bottom:10px}
+#paramStrip button{flex:none;white-space:nowrap}
+/* bottom nav */
+nav{flex:none;display:flex;background:var(--panel);border-top:1px solid var(--line)}
+nav button{flex:1;border:0;border-radius:0;background:transparent;min-height:56px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  font-size:11.5px;color:var(--dim);padding:4px 2px}
+nav button .g{font-size:19px;line-height:1;color:var(--ink)}
+nav button.on{background:#0e2c3a;color:#bdf3ff}
+nav button.on .g{color:var(--accent)}
+/* sheet panel */
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:52dvh;overflow-y:auto;
+  background:var(--panel);border-top:2px solid var(--accent);border-radius:16px 16px 0 0;
+  padding:12px 14px 20px;display:none;z-index:5;box-shadow:0 -12px 32px rgba(0,0,0,.5)}
+#sheet.show{display:block}
+#sheetHead{display:flex;align-items:center;gap:8px}
+#sheetHead h2{flex:1;margin:0}
+.toolgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.toolgrid button{min-height:58px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:2px;font-size:12.5px;padding:6px 4px}
+.toolgrid button .g{font-size:21px;line-height:1;color:var(--accent)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row>*{flex:none}
+.grow{flex:1!important}
+.chip{border-radius:999px;font-size:13px;text-align:left}
+.log{background:#0d1722;border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+  font-size:13.5px;max-height:170px;overflow-y:auto;white-space:pre-wrap}
+.log div{margin:3px 0}
+.layerRow{display:flex;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.layerRow .lname{flex:1;min-width:110px}
+.layerRow select{width:104px}
+.layerRow .lwidth{width:64px}
+.mini{min-height:38px;padding:4px 9px;font-size:13px}
+.proj{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.proj img{width:86px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#0d1722}
+.proj .meta{flex:1;min-width:0}
+.proj .meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv{font:13px ui-monospace,Menlo,monospace;color:#bdf3ff;background:#0d1722;
+  border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin:8px 0;word-break:break-word}
+@media (min-width:900px){
+  #sheet{position:static;width:360px;flex:none;max-height:none;height:auto;
+    border-top:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none}
+  #sheet.show{display:block}
+  nav button{font-size:13px}
+  header .brand{font-size:17px}
+}
+@media (max-width:560px){
+  header{gap:4px;padding:6px}
+  header .brand{font-size:14px}
+  header .brand span{display:none}
+  #saveState{display:none}
+  .iconbtn{width:37px;font-size:16px}
+  #projName{min-width:34px;padding:8px 4px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">⚙ SmartCAD <span>Mechanical</span></div>
+  <input id="projName" value="Untitled drawing" aria-label="Project name">
+  <span id="saveState"></span>
+  <button class="iconbtn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo">↩</button>
+  <button class="iconbtn" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo">↪</button>
+  <button class="iconbtn" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+  <button class="iconbtn" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+  <button class="iconbtn" id="fitBtn" title="Fit drawing" aria-label="Fit drawing">⛶</button>
+</header>
+<div id="work">
+  <div id="canvasWrap">
+    <canvas id="cv"></canvas>
+    <div id="coords">X —&nbsp; Y —</div>
+    <div id="zoomLabel"></div>
+  </div>
+  <section id="sheet" aria-label="Panel">
+    <div id="sheetHead"><h2 id="sheetTitle"></h2>
+      <button class="mini" id="sheetClose">✕ Close</button></div>
+    <div id="sheetBody"></div>
+  </section>
+</div>
+<div id="status"><div id="notice"></div><div id="entCount"></div></div>
+<div id="paramStrip"></div>
+<nav id="mainNav"></nav>
+<input type="file" id="fileInput" accept=".dxf,.svg,.scm,.json,.png,.jpg,.jpeg" hidden>
+<script>
+(()=>{var Be=Object.defineProperty;var Xe=(n)=>n;function Ye(n,a){this[n]=Xe.bind(null,a)}var ce=(n,a)=>{for(var e in a)Be(n,e,{get:a[e],enumerable:!0,configurable:!0,set:Ye.bind(a,e)})};var xe={};ce(xe,{KIND_LABEL:()=>ve,PARAM_DEFS:()=>Pe,UNIT_FACTOR:()=>Z,UNIT_LABEL:()=>Ee,cloneEnt:()=>G,defaultLayerFor:()=>Se,defaultLayers:()=>ee,describeEnt:()=>st,dimensionLabel:()=>De,dimensionValue:()=>Te,dist:()=>C,docBBox:()=>V,emptyDoc:()=>te,entBBox:()=>Q,entCenter:()=>Je,explodeEnt:()=>nt,fmt:()=>_e,fmtNum:()=>ae,gearData:()=>W,hitEnt:()=>Ke,makeEnt:()=>M,mirrorEnt:()=>qe,offsetEnt:()=>tt,parseDoc:()=>pe,parseSteps:()=>le,parseUnit:()=>je,polar:()=>N,rotateEnt:()=>Ze,scaleEnt:()=>et,serializeDoc:()=>ue,shapePoints:()=>ye,shapesOf:()=>j,snapPointsOf:()=>Qe,translateEnt:()=>Ge,uid:()=>q});var ge={};ce(ge,{download:()=>ne,exportFile:()=>yt,parseDXF:()=>ut,parseSCM:()=>xt,parseSVG:()=>pt,toDXF:()=>Ce,toPDF:()=>Oe,toSVG:()=>Le});var be={};ce(be,{autoDimensions:()=>ft,opToEnt:()=>gt,parseCommand:()=>ht});var Z={mm:1,cm:0.1,m:0.001,in:0.03937007874015748,ft:0.0032808398950131233},Ee={mm:"mm",cm:"cm",m:"m",in:"in",ft:"ft"};function _e(n,a,e){return`${(n*Z[a]).toFixed(e)} ${Ee[a]}`}function ae(n,a,e){return(n*Z[a]).toFixed(e)}function je(n,a){let e=Number(n.replace(",","."));if(!Number.isFinite(e))return null;return e/Z[a]}var $e=0;function q(){return $e+=1,`e${Date.now().toString(36)}${$e.toString(36)}${Math.floor(Math.random()*1e4).toString(36)}`}function ee(){return[{id:"object",name:"Object",color:"#22d3ee",width:0.5,lineType:"solid",visible:!0,locked:!1},{id:"hidden",name:"Hidden",color:"#7dd3fc",width:0.35,lineType:"hidden",visible:!0,locked:!1},{id:"centerline",name:"Centerline",color:"#f472b6",width:0.3,lineType:"center",visible:!0,locked:!1},{id:"dimensions",name:"Dimensions",color:"#f5b53f",width:0.3,lineType:"solid",visible:!0,locked:!1},{id:"construction",name:"Construction",color:"#64748b",width:0.25,lineType:"dashed",visible:!0,locked:!1},{id:"annotations",name:"Annotations",color:"#a3e635",width:0.3,lineType:"solid",visible:!0,locked:!1}]}function te(n="Untitled drawing"){return{version:1,name:n,entities:[],layers:ee(),unit:"mm",decimals:2}}var Pe={line:[{key:"length",label:"Length",unit:"mm",def:100,min:0.01},{key:"angle",label:"Angle °",unit:"deg",def:0}],rect:[{key:"w",label:"Length (W)",unit:"mm",def:100,min:0.01},{key:"h",label:"Width (H)",unit:"mm",def:60,min:0.01},{key:"thickness",label:"Thickness (note)",unit:"mm",def:10,min:0},{key:"fillet",label:"Corner fillet R",unit:"mm",def:0,min:0},{key:"chamfer",label:"Corner chamfer",unit:"mm",def:0,min:0}],circle:[{key:"r",label:"Radius",unit:"mm",def:25,min:0.01}],arc:[{key:"r",label:"Radius",unit:"mm",def:30,min:0.01},{key:"a1",label:"Start angle °",unit:"deg",def:0},{key:"a2",label:"End angle °",unit:"deg",def:90}],ellipse:[{key:"rx",label:"Radius X",unit:"mm",def:40,min:0.01},{key:"ry",label:"Radius Y",unit:"mm",def:25,min:0.01},{key:"rot",label:"Rotation °",unit:"deg",def:0}],polygon:[{key:"r",label:"Circumradius",unit:"mm",def:30,min:0.01},{key:"sides",label:"Sides",unit:"count",def:6,min:3,step:1},{key:"rot",label:"Rotation °",unit:"deg",def:0}],text:[{key:"size",label:"Text height",unit:"mm",def:6,min:0.5},{key:"rot",label:"Rotation °",unit:"deg",def:0}],shaft:[{key:"length",label:"Total length",unit:"mm",def:150,min:1},{key:"dia",label:"Diameter",unit:"mm",def:25,min:0.1},{key:"chamfer",label:"End chamfer",unit:"mm",def:1.5,min:0},{key:"keywayW",label:"Keyway width (0=none)",unit:"mm",def:0,min:0},{key:"keywayL",label:"Keyway length",unit:"mm",def:40,min:0}],gear:[{key:"module",label:"Module",unit:"mm",def:2,min:0.1},{key:"teeth",label:"Teeth",unit:"count",def:24,min:6,step:1},{key:"pressure",label:"Pressure angle °",unit:"deg",def:20,min:5},{key:"bore",label:"Bore Ø (0=none)",unit:"mm",def:12,min:0},{key:"keywayW",label:"Keyway width (0=none)",unit:"mm",def:0,min:0}],bolt:[{key:"dia",label:"Thread Ø (M)",unit:"mm",def:10,min:1},{key:"length",label:"Shank length",unit:"mm",def:40,min:1}],nut:[{key:"acrossFlats",label:"Across flats",unit:"mm",def:17,min:1},{key:"bore",label:"Thread Ø (M)",unit:"mm",def:10,min:0}],bearing:[{key:"od",label:"Outer Ø",unit:"mm",def:52,min:2},{key:"id",label:"Inner Ø",unit:"mm",def:25,min:1},{key:"width",label:"Width (note)",unit:"mm",def:15,min:0}],keyway:[{key:"w",label:"Keyway width",unit:"mm",def:8,min:0.1},{key:"h",label:"Keyway height",unit:"mm",def:4,min:0.1},{key:"bore",label:"Shaft/bore Ø",unit:"mm",def:25,min:0}],hole:[{key:"dia",label:"Hole Ø",unit:"mm",def:12,min:0.1}],slot:[{key:"length",label:"Centre distance",unit:"mm",def:40,min:0},{key:"width",label:"Slot width",unit:"mm",def:12,min:0.1},{key:"rot",label:"Rotation °",unit:"deg",def:0}],thread:[{key:"length",label:"Thread length",unit:"mm",def:50,min:1},{key:"dia",label:"Major Ø (M)",unit:"mm",def:16,min:1},{key:"pitch",label:"Pitch",unit:"mm",def:2,min:0.1}],flange:[{key:"od",label:"Flange Ø",unit:"mm",def:120,min:5},{key:"bcd",label:"Bolt circle Ø",unit:"mm",def:95,min:1},{key:"holes",label:"Bolt holes",unit:"count",def:6,min:1,step:1},{key:"holeDia",label:"Hole Ø",unit:"mm",def:11,min:0.1},{key:"bore",label:"Centre bore Ø",unit:"mm",def:40,min:0}],pulley:[{key:"od",label:"Outer Ø",unit:"mm",def:100,min:5},{key:"bore",label:"Bore Ø",unit:"mm",def:20,min:0},{key:"grooves",label:"Belt grooves",unit:"count",def:2,min:0,step:1},{key:"keywayW",label:"Keyway width (0=none)",unit:"mm",def:6,min:0}],bracket:[{key:"w",label:"Length",unit:"mm",def:90,min:1},{key:"h",label:"Height",unit:"mm",def:70,min:1},{key:"thickness",label:"Plate thickness",unit:"mm",def:8,min:0.1},{key:"holeDia",label:"Hole Ø",unit:"mm",def:11,min:0},{key:"gusset",label:"Gusset (1=yes)",unit:"count",def:1,min:0,step:1}],spring:[{key:"length",label:"Free length",unit:"mm",def:80,min:5},{key:"od",label:"Outer Ø",unit:"mm",def:30,min:2},{key:"coils",label:"Active coils",unit:"count",def:8,min:1,step:0.5},{key:"wire",label:"Wire Ø",unit:"mm",def:3,min:0.1}],coupling:[{key:"od",label:"Outer Ø",unit:"mm",def:60,min:5},{key:"length",label:"Length",unit:"mm",def:70,min:5},{key:"bore",label:"Bore Ø",unit:"mm",def:25,min:0},{key:"bolts",label:"Flange bolts",unit:"count",def:4,min:0,step:1}],image:[{key:"w",label:"Width",unit:"mm",def:100,min:1},{key:"h",label:"Height",unit:"mm",def:75,min:1}],dimension:[{key:"size",label:"Text height",unit:"mm",def:4,min:0.5}]},ve={line:"Line",polyline:"Polyline",rect:"Rectangle / plate",circle:"Circle",arc:"Arc",ellipse:"Ellipse",polygon:"Polygon",spline:"Spline",freehand:"Freehand",text:"Text",image:"Reference image",dimension:"Dimension",centerline:"Centerline",shaft:"Shaft",gear:"Gear",bolt:"Bolt",nut:"Nut",bearing:"Bearing",keyway:"Keyway",hole:"Hole",slot:"Slot",thread:"Thread",flange:"Flange",pulley:"Pulley",bracket:"Bracket",spring:"Spring",coupling:"Coupling"};function Se(n){if(n==="dimension")return"dimensions";if(n==="centerline")return"centerline";if(n==="text")return"annotations";if(n==="image")return"construction";return"object"}function M(n,a,e={},t={},s,r){let o={};for(let l of Pe[n]??[])o[l.key]=e[l.key]??l.def;for(let[l,c]of Object.entries(e))if(o[l]===void 0)o[l]=c;let i={id:q(),kind:n,layerId:Se(n),color:null,width:null,p:o,pts:s&&s.length?s.map((l)=>({...l})):[{...a}],extra:{...t}};if(r!==void 0)i.text=r;if(n==="line"&&i.pts.length<2){let l=(o.angle??0)*Math.PI/180,c=o.length??100;i.pts=[{...a},{x:a.x+c*Math.cos(l),y:a.y+c*Math.sin(l)}]}if((n==="circle"||n==="hole")&&i.extra.centerMark===void 0)i.extra.centerMark=n==="hole";return i}var I=Math.PI/180,N=(n,a,e)=>({x:n.x+a*Math.cos(e*I),y:n.y+a*Math.sin(e*I)}),C=(n,a)=>Math.hypot(n.x-a.x,n.y-a.y);function X(n,a,e,t,s,r){let o=Math.max(0,Math.min(s,Math.abs(e)/2,Math.abs(t)/2)),i=o>0?0:Math.max(0,Math.min(r,Math.abs(e)/2,Math.abs(t)/2)),l=n+e,c=a+t;if(o>0){let u=[],y=[[n+o,a+o,180],[l-o,a+o,270],[l-o,c-o,0],[n+o,c-o,90]];for(let[x,f,h]of y)for(let p=0;p<=6;p++)u.push(N({x,y:f},o,h+p/6*90));return[{type:"poly",pts:u,closed:!0}]}if(i>0)return[{type:"poly",closed:!0,pts:[{x:n+i,y:a},{x:l-i,y:a},{x:l,y:a+i},{x:l,y:c-i},{x:l-i,y:c},{x:n+i,y:c},{x:n,y:c-i},{x:n,y:a+i}]}];return[{type:"poly",closed:!0,pts:[{x:n,y:a},{x:l,y:a},{x:l,y:c},{x:n,y:c}]}]}function O(n,a){let e=a*1.3+2;return[{type:"poly",closed:!1,pts:[{x:n.x-e,y:n.y},{x:n.x+e,y:n.y}]},{type:"poly",closed:!1,pts:[{x:n.x,y:n.y-e},{x:n.x,y:n.y+e}]}]}function W(n,a,e){let t=n*a/2,s=t+n,r=Math.max(0.5,t-1.25*n),o=t*Math.cos(e*I);return{pitchR:t,tipR:s,rootR:r,baseR:o,pitchDia:t*2,tipDia:s*2,rootDia:r*2}}function ze(n,a,e,t){let{pitchR:s,tipR:r,rootR:o,baseR:i}=W(a,e,t),l=Math.max(6,Math.round(e)),c=2*Math.PI/l,u=Math.PI/(2*l),y=(g)=>{let d=Math.max(g,i),k=Math.sqrt(Math.max(0,(d/i)**2-1));return k-Math.atan(k)},x=y(s),f=Math.max(o,i),h=(g,d)=>g-u-x+y(d),p=(g,d)=>g+u+x-y(d),b=[],m=5;for(let g=0;g<l;g++){let d=g*c,k=d-c/2,D=h(d,f);for(let S=0;S<=2;S++){let P=k+(D-k)*S/2;b.push({x:n.x+o*Math.cos(P),y:n.y+o*Math.sin(P)})}for(let S=0;S<=5;S++){let P=f+(r-f)*S/5,F=h(d,P);b.push({x:n.x+P*Math.cos(F),y:n.y+P*Math.sin(F)})}let T=h(d,r),R=p(d,r);for(let S=1;S<=2;S++){let P=T+(R-T)*S/2;b.push({x:n.x+r*Math.cos(P),y:n.y+r*Math.sin(P)})}for(let S=4;S>=0;S--){let P=f+(r-f)*S/5,F=p(d,P);b.push({x:n.x+P*Math.cos(F),y:n.y+P*Math.sin(F)})}let A=p(d,f),B=d+c/2;for(let S=1;S<=2;S++){let P=A+(B-A)*S/2;b.push({x:n.x+o*Math.cos(P),y:n.y+o*Math.sin(P)})}}return b}function Ue(n){if(n.length<3)return n;let a=[],e=(s)=>n[Math.max(0,Math.min(n.length-1,s))]??n[0]??{x:0,y:0};for(let s=0;s<n.length-1;s++){let r=e(s-1),o=e(s),i=e(s+1),l=e(s+2),c=12;for(let u=0;u<12;u++){let y=u/12,x=y*y,f=x*y;a.push({x:0.5*(2*o.x+(-r.x+i.x)*y+(2*r.x-5*o.x+4*i.x-l.x)*x+(-r.x+3*o.x-3*i.x+l.x)*f),y:0.5*(2*o.y+(-r.y+i.y)*y+(2*r.y-5*o.y+4*i.y-l.y)*x+(-r.y+3*o.y-3*i.y+l.y)*f)})}}let t=n[n.length-1];if(t)a.push({...t});return a}function le(n){let a=typeof n.extra.steps==="string"?n.extra.steps:"",e=[];for(let t of a.split(",")){let[s,r]=t.split(":").map(Number);if(s&&r&&s>0&&r>0)e.push({len:s,dia:r})}if(!e.length)return[{len:n.p.length??150,dia:n.p.dia??25}];return e}function j(n,a){let e=n.pts[0]??{x:0,y:0},t=n.p;switch(n.kind){case"line":case"centerline":return[{type:"poly",pts:n.pts.slice(0,2),closed:!1}];case"polyline":return[{type:"poly",pts:n.pts,closed:n.extra.closed===!0}];case"freehand":return[{type:"poly",pts:n.pts,closed:!1}];case"spline":return[{type:"poly",pts:Ue(n.pts),closed:!1}];case"rect":return X(e.x,e.y,t.w??100,t.h??60,t.fillet??0,t.chamfer??0);case"circle":{let s=[{type:"circle",c:e,r:Math.abs(t.r??25)}];if(n.extra.centerMark===!0)s.push(...O(e,Math.abs(t.r??25)));return s}case"hole":{let s=Math.abs((t.dia??12)/2);return[{type:"circle",c:e,r:s},...O(e,s)]}case"arc":return[{type:"arc",c:e,r:Math.abs(t.r??30),a1:(t.a1??0)*I,a2:(t.a2??90)*I}];case"ellipse":{let s=[],r=(t.rot??0)*I;for(let o=0;o<72;o++){let i=o/72*Math.PI*2,l=(t.rx??40)*Math.cos(i),c=(t.ry??25)*Math.sin(i);s.push({x:e.x+l*Math.cos(r)-c*Math.sin(r),y:e.y+l*Math.sin(r)+c*Math.cos(r)})}return[{type:"poly",pts:s,closed:!0}]}case"polygon":{let s=Math.max(3,Math.round(t.sides??6)),r=[];for(let o=0;o<s;o++)r.push(N(e,t.r??30,(t.rot??0)+o*360/s));return[{type:"poly",pts:r,closed:!0}]}case"text":return[{type:"text",pos:e,text:n.text??"Text",size:t.size??6,rot:t.rot??0,align:"left"}];case"image":return[{type:"image",pos:e,w:t.w??100,h:t.h??75,src:String(n.extra.src??"")}];case"shaft":{let s=le(n),r=[],o=e.x,i=Math.max(0,t.chamfer??0);s.forEach((y,x)=>{let f=y.dia/2,h=o+y.len,p=x===0?Math.min(i,f,y.len/2):0,b=x===s.length-1?Math.min(i,f,y.len/2):0;r.push({type:"poly",closed:!0,pts:[{x:o+p,y:e.y-f},{x:h-b,y:e.y-f},{x:h,y:e.y-f+b},{x:h,y:e.y+f-b},{x:h-b,y:e.y+f},{x:o+p,y:e.y+f},{x:o,y:e.y+f-p},{x:o,y:e.y-f+p}]}),o=h});let l=o-e.x;r.push({type:"poly",closed:!1,pts:[{x:e.x-8,y:e.y},{x:e.x+l+8,y:e.y}]});let c=t.keywayW??0;if(c>0){let y=s.reduce((b,m)=>m.dia>b.dia?m:b,s[0]??{len:0,dia:0}),x=e.x;for(let b of s){if(b===y)break;x+=b.len}let f=Math.min(t.keywayL??40,y.len-4),h=x+(y.len-f)/2,p=e.y+y.dia/2-c*0.45;r.push(...X(h,p,f,c*0.45,c*0.22,0))}let u=typeof n.extra.grooves==="string"?n.extra.grooves:"";for(let y of u.split(",")){let x=Number(y);if(Number.isFinite(x)&&x>0&&x<l){let f=(s[0]?.dia??25)/2;r.push({type:"poly",closed:!1,pts:[{x:e.x+x,y:e.y-f},{x:e.x+x,y:e.y+f}]})}}return r}case"gear":{let s=t.module??2,r=t.teeth??24,o=t.pressure??20,{pitchR:i,tipR:l}=W(s,r,o),c=[{type:"poly",pts:ze(e,s,r,o),closed:!0},{type:"circle",c:e,r:i}];if((t.bore??0)>0)c.push({type:"circle",c:e,r:(t.bore??0)/2});if((t.keywayW??0)>0&&(t.bore??0)>0){let u=t.keywayW??0;c.push(...X(e.x-u/2,e.y+(t.bore??0)/2-u*0.1,u,u*0.55,0,0))}return c.push(...O(e,l)),c}case"bolt":{let s=t.dia??10,r=t.length??40,o=s*0.7,i=s*1.6;return[...X(e.x-r,e.y-s/2,r,s,0,0),...X(e.x,e.y-i/2,o,i,0,0),{type:"poly",closed:!1,pts:[{x:e.x-r,y:e.y-s*0.41},{x:e.x,y:e.y-s*0.41}]},{type:"poly",closed:!1,pts:[{x:e.x-r,y:e.y+s*0.41},{x:e.x,y:e.y+s*0.41}]},{type:"poly",closed:!1,pts:[{x:e.x-r-6,y:e.y},{x:e.x+o+6,y:e.y}]}]}case"nut":{let r=(t.acrossFlats??17)/Math.sqrt(3),o=[];for(let l=0;l<6;l++)o.push(N(e,r,l*60+30));let i=[{type:"poly",pts:o,closed:!0}];if((t.bore??0)>0)i.push({type:"circle",c:e,r:(t.bore??0)/2}),i.push({type:"circle",c:e,r:(t.bore??0)/2*0.85});return i.push(...O(e,r)),i}case"bearing":{let s=t.od??52,r=t.id??25,o=(s+r)/4,i=Math.max(1,(s-r)/4-1.5),l=[{type:"circle",c:e,r:s/2},{type:"circle",c:e,r:r/2},{type:"circle",c:e,r:s/2-(s-r)/8},{type:"circle",c:e,r:r/2+(s-r)/8}],c=Math.max(6,Math.round(2*Math.PI*o/(i*2.6)));for(let u=0;u<c;u++)l.push({type:"circle",c:N(e,o,u*360/c),r:i});return l.push(...O(e,s/2)),l}case"keyway":{let s=t.bore??25,r=t.w??8,o=t.h??4,i=[];if(s>0)i.push({type:"circle",c:e,r:s/2});return i.push(...X(e.x-r/2,e.y+s/2-o*0.2,r,o,0,0)),i.push(...O(e,Math.max(s/2,r))),i}case"slot":{let s=t.length??40,r=t.width??12,o=t.rot??0,i=N(e,s/2,o+180),l=N(e,s/2,o),c=[];for(let u=0;u<=12;u++)c.push(N(l,r/2,o-90+u/12*180));for(let u=0;u<=12;u++)c.push(N(i,r/2,o+90+u/12*180));return[{type:"poly",pts:c,closed:!0},...O(i,r/2),...O(l,r/2)]}case"thread":{let s=t.length??50,r=t.dia??16,o=Math.max(0.2,t.pitch??2),i=[...X(e.x,e.y-r/2,s,r,0,0),{type:"poly",closed:!1,pts:[{x:e.x,y:e.y-r*0.41},{x:e.x+s,y:e.y-r*0.41}]},{type:"poly",closed:!1,pts:[{x:e.x,y:e.y+r*0.41},{x:e.x+s,y:e.y+r*0.41}]},{type:"poly",closed:!1,pts:[{x:e.x-6,y:e.y},{x:e.x+s+6,y:e.y}]}],l=Math.min(120,Math.floor(s/o));for(let c=1;c<l;c++){let u=e.x+c*o;i.push({type:"poly",closed:!1,pts:[{x:u,y:e.y+r/2},{x:u+o*0.5,y:e.y+r*0.41}]}),i.push({type:"poly",closed:!1,pts:[{x:u,y:e.y-r/2},{x:u+o*0.5,y:e.y-r*0.41}]})}return i}case"flange":{let s=t.od??120,r=t.bcd??95,o=Math.max(1,Math.round(t.holes??6)),i=[{type:"circle",c:e,r:s/2},{type:"circle",c:e,r:r/2}];if((t.bore??0)>0)i.push({type:"circle",c:e,r:(t.bore??0)/2});for(let l=0;l<o;l++){let c=N(e,r/2,90+l*360/o);i.push({type:"circle",c,r:(t.holeDia??11)/2}),i.push(...O(c,(t.holeDia??11)/2))}return i.push(...O(e,s/2)),i}case"pulley":{let s=t.od??100,r=Math.max(0,Math.round(t.grooves??2)),o=[{type:"circle",c:e,r:s/2}];for(let i=1;i<=r;i++)o.push({type:"circle",c:e,r:s/2-i*Math.max(3,s*0.04)});if(o.push({type:"circle",c:e,r:s*0.22}),(t.bore??0)>0)o.push({type:"circle",c:e,r:(t.bore??0)/2});if((t.keywayW??0)>0&&(t.bore??0)>0){let i=t.keywayW??0;o.push(...X(e.x-i/2,e.y+(t.bore??0)/2-i*0.1,i,i*0.55,0,0))}for(let i=0;i<4;i++){let l=45+i*90;o.push({type:"poly",closed:!1,pts:[N(e,s*0.22,l),N(e,s/2-Math.max(4,s*0.05),l)]})}return o.push(...O(e,s/2)),o}case"bracket":{let s=t.w??90,r=t.h??70,o=t.thickness??8,i=t.holeDia??11,l=[{type:"poly",closed:!0,pts:[{x:e.x,y:e.y},{x:e.x+s,y:e.y},{x:e.x+s,y:e.y+o},{x:e.x+o,y:e.y+o},{x:e.x+o,y:e.y+r},{x:e.x,y:e.y+r}]}];if(i>0){let c={x:e.x+s-Math.max(14,s*0.18),y:e.y+o/2};l.push({type:"poly",closed:!1,pts:[{x:c.x-i/2,y:e.y},{x:c.x-i/2,y:e.y+o}]}),l.push({type:"poly",closed:!1,pts:[{x:c.x+i/2,y:e.y},{x:c.x+i/2,y:e.y+o}]});let u={x:e.x+o/2,y:e.y+r-Math.max(14,r*0.18)};l.push({type:"poly",closed:!1,pts:[{x:e.x,y:u.y-i/2},{x:e.x+o,y:u.y-i/2}]}),l.push({type:"poly",closed:!1,pts:[{x:e.x,y:u.y+i/2},{x:e.x+o,y:u.y+i/2}]})}if((t.gusset??1)>=1)l.push({type:"poly",closed:!0,pts:[{x:e.x+o,y:e.y+o},{x:e.x+Math.min(s*0.55,o+r*0.6),y:e.y+o},{x:e.x+o,y:e.y+Math.min(r*0.7,o+s*0.5)}]});return l}case"spring":{let s=t.length??80,r=t.od??30,o=Math.max(1,t.coils??8),i=[{x:e.x,y:e.y}],l=Math.min(400,Math.round(o*24));for(let c=0;c<=l;c++){let u=c/l;i.push({x:e.x+s*u,y:e.y+r/2*Math.sin(u*o*Math.PI*2)})}return i.push({x:e.x+s,y:e.y}),[{type:"poly",pts:i,closed:!1},{type:"poly",closed:!1,pts:[{x:e.x,y:e.y-r/2},{x:e.x,y:e.y+r/2}]},{type:"poly",closed:!1,pts:[{x:e.x+s,y:e.y-r/2},{x:e.x+s,y:e.y+r/2}]},{type:"poly",closed:!1,pts:[{x:e.x-6,y:e.y},{x:e.x+s+6,y:e.y}]}]}case"coupling":{let s=t.od??60,r=t.length??70,o=t.bore??25,i=[...X(e.x-r/2,e.y-s/2,r,s,0,0),{type:"poly",closed:!1,pts:[{x:e.x,y:e.y-s/2},{x:e.x,y:e.y+s/2}]}];if(o>0)i.push({type:"poly",closed:!1,pts:[{x:e.x-r/2,y:e.y-o/2},{x:e.x+r/2,y:e.y-o/2}]}),i.push({type:"poly",closed:!1,pts:[{x:e.x-r/2,y:e.y+o/2},{x:e.x+r/2,y:e.y+o/2}]});let l=Math.max(0,Math.round(t.bolts??4));for(let c=0;c<l;c++){let u=l===1?0:-s*0.32+c*s*0.64/Math.max(1,l-1);i.push(...X(e.x-4,e.y+u-3,8,6,0,0))}return i.push({type:"poly",closed:!1,pts:[{x:e.x-r/2-8,y:e.y},{x:e.x+r/2+8,y:e.y}]}),i}case"dimension":return He(n,a);default:return[]}}function H(n,a,e){let t=N(n,e,a+180-18),s=N(n,e,a+180+18);return{type:"poly",pts:[n,t,s],closed:!0}}function Te(n){let[a,e,t]=n.pts,s=String(n.extra.dimType??"linear");if(!a||!e)return 0;if(s==="radius"||s==="diameter")return n.p.value??C(a,e);if(s==="angular"&&t){let r=Math.atan2(e.y-a.y,e.x-a.x),o=Math.atan2(t.y-a.y,t.x-a.x),i=Math.abs(o-r)/I;if(i>180)i=360-i;return i}if(s==="aligned")return C(a,e);return n.extra.axis==="v"?Math.abs(e.y-a.y):Math.abs(e.x-a.x)}function De(n,a){let e=typeof n.extra.label==="string"?n.extra.label.trim():"";if(e)return e;let t=String(n.extra.dimType??"linear"),s=Te(n),r=typeof n.extra.tol==="string"&&n.extra.tol.trim()?` ${n.extra.tol.trim()}`:"";if(t==="angular")return`${s.toFixed(a.decimals)}°${r}`;if(t==="radius")return`R${ae(s,a.unit,a.decimals)}${r}`;if(t==="diameter")return`Ø${ae(s,a.unit,a.decimals)}${r}`;return`${ae(s,a.unit,a.decimals)}${r}`}function He(n,a){let[e,t,s]=n.pts;if(!e||!t)return[];let r=String(n.extra.dimType??"linear"),o=n.p.size??4,i=Math.max(2,o*0.85),l=De(n,a),c=[];if(r==="leader"){let m=t,g=m.x>=e.x?1:-1,d={x:m.x+g*o*3,y:m.y};return c.push({type:"poly",pts:[e,m,d],closed:!1}),c.push(H(e,Math.atan2(e.y-m.y,e.x-m.x)/I,i)),c.push({type:"text",pos:{x:d.x+g*1.5,y:d.y},text:n.text??l,size:o,rot:0,align:g>0?"left":"right"}),c}if(r==="radius"||r==="diameter"){let m=Math.atan2(t.y-e.y,t.x-e.x)/I,g=N(e,C(e,t)+o*4,m);if(c.push({type:"poly",pts:[r==="diameter"?N(e,C(e,t),m+180):e,t],closed:!1}),c.push(H(t,m,i)),r==="diameter")c.push(H(N(e,C(e,t),m+180),m+180,i));return c.push({type:"poly",pts:[t,g],closed:!1}),c.push({type:"text",pos:{x:g.x+1.5,y:g.y},text:l,size:o,rot:0,align:Math.cos(m*I)>=0?"left":"right"}),c}if(r==="angular"&&s){let m=Math.max(10,Math.min(C(e,t),C(e,s))*0.7),g=Math.atan2(t.y-e.y,t.x-e.x)/I,k=Math.atan2(s.y-e.y,s.x-e.x)/I-g;while(k>180)k-=360;while(k<-180)k+=360;c.push({type:"arc",c:e,r:m,a1:g*I,a2:(g+k)*I});let D=N(e,m+o*2.2,g+k/2);return c.push({type:"text",pos:D,text:l,size:o,rot:0,align:"center"}),c}let u=r==="aligned"?"aligned":String(n.extra.axis??"h"),y,x;if(u==="h"){let m=n.p.offset??Math.max(e.y,t.y)+12;y={x:e.x,y:m},x={x:t.x,y:m},c.push({type:"poly",pts:[{x:e.x,y:e.y+Math.sign(m-e.y)*1.5},{x:e.x,y:m+Math.sign(m-e.y)*2}],closed:!1}),c.push({type:"poly",pts:[{x:t.x,y:t.y+Math.sign(m-t.y)*1.5},{x:t.x,y:m+Math.sign(m-t.y)*2}],closed:!1})}else if(u==="v"){let m=n.p.offset??Math.min(e.x,t.x)-12;y={x:m,y:e.y},x={x:m,y:t.y},c.push({type:"poly",pts:[{x:e.x+Math.sign(m-e.x)*1.5,y:e.y},{x:m+Math.sign(m-e.x)*2,y:e.y}],closed:!1}),c.push({type:"poly",pts:[{x:t.x+Math.sign(m-t.x)*1.5,y:t.y},{x:m+Math.sign(m-t.x)*2,y:t.y}],closed:!1})}else{let m=n.p.offset??12,g=Math.atan2(t.y-e.y,t.x-e.x),d={x:-Math.sin(g),y:Math.cos(g)};y={x:e.x+d.x*m,y:e.y+d.y*m},x={x:t.x+d.x*m,y:t.y+d.y*m},c.push({type:"poly",pts:[e,{x:y.x+d.x*2,y:y.y+d.y*2}],closed:!1}),c.push({type:"poly",pts:[t,{x:x.x+d.x*2,y:x.y+d.y*2}],closed:!1})}c.push({type:"poly",pts:[y,x],closed:!1});let f=Math.atan2(x.y-y.y,x.x-y.x)/I;if(C(y,x)>i*2.2)c.push(H(y,f+180,i)),c.push(H(x,f,i));else c.push(H(y,f,i)),c.push(H(x,f+180,i));let p={x:(y.x+x.x)/2,y:(y.y+x.y)/2},b=u==="v"?{x:p.x-o*0.7,y:p.y}:{x:p.x,y:p.y+o*0.75};return c.push({type:"text",pos:b,text:l,size:o,rot:u==="v"?90:0,align:"center"}),c}function ye(n){switch(n.type){case"poly":return n.pts;case"circle":{let a=[];for(let e=0;e<36;e++)a.push(N(n.c,n.r,e*10));return a}case"arc":{let a=[],e=n.a2-n.a1;while(e<0)e+=Math.PI*2;let t=Math.max(4,Math.round(e/(Math.PI*2)*48));for(let s=0;s<=t;s++){let r=n.a1+e*s/t;a.push({x:n.c.x+n.r*Math.cos(r),y:n.c.y+n.r*Math.sin(r)})}return a}case"text":return[n.pos];case"image":return[n.pos,{x:n.pos.x+n.w,y:n.pos.y+n.h}]}}function Q(n,a){let e=1/0,t=1/0,s=-1/0,r=-1/0;for(let o of j(n,a)){for(let i of ye(o))e=Math.min(e,i.x),t=Math.min(t,i.y),s=Math.max(s,i.x),r=Math.max(r,i.y);if(o.type==="text")s=Math.max(s,o.pos.x+o.text.length*o.size*0.62),r=Math.max(r,o.pos.y+o.size),t=Math.min(t,o.pos.y-o.size*0.3)}if(!Number.isFinite(e))return{minX:0,minY:0,maxX:0,maxY:0};return{minX:e,minY:t,maxX:s,maxY:r}}function V(n){let a=null;for(let e of n.entities){let t=n.layers.find((r)=>r.id===e.layerId);if(t&&!t.visible)continue;let s=Q(e,n);if(!a)a={...s};else a.minX=Math.min(a.minX,s.minX),a.minY=Math.min(a.minY,s.minY),a.maxX=Math.max(a.maxX,s.maxX),a.maxY=Math.max(a.maxY,s.maxY)}return a}function We(n,a,e){let t=e.x-a.x,s=e.y-a.y,r=t*t+s*s;if(r===0)return C(n,a);let o=((n.x-a.x)*t+(n.y-a.y)*s)/r;return o=Math.max(0,Math.min(1,o)),C(n,{x:a.x+o*t,y:a.y+o*s})}function Ke(n,a,e,t){let s=Q(n,a);if(e.x<s.minX-t||e.x>s.maxX+t||e.y<s.minY-t||e.y>s.maxY+t)return!1;for(let r of j(n,a)){if(r.type==="image"||r.type==="text")return!0;let o=ye(r),i=r.type==="circle"||r.type==="poly"&&r.closed,l=i?o.length:o.length-1;for(let c=0;c<l;c++){let u=o[c],y=o[(c+1)%o.length];if(u&&y&&We(e,u,y)<=t)return!0}if(i&&o.length>2){let c=(s.minX+s.maxX)/2,u=(s.minY+s.maxY)/2;if(C(e,{x:c,y:u})<=t)return!0}}return!1}function Qe(n,a){let e=[],t=n.pts[0];if(t)e.push({...t});for(let r of n.pts)e.push({...r});if(n.kind==="rect"&&t){let r=n.p.w??0,o=n.p.h??0;e.push({x:t.x+r,y:t.y},{x:t.x,y:t.y+o},{x:t.x+r,y:t.y+o}),e.push({x:t.x+r/2,y:t.y+o/2})}if(n.kind==="line"&&n.pts[0]&&n.pts[1])e.push({x:(n.pts[0].x+n.pts[1].x)/2,y:(n.pts[0].y+n.pts[1].y)/2});let s=Q(n,a);return e.push({x:(s.minX+s.maxX)/2,y:(s.minY+s.maxY)/2}),e}var Ve=new Set(["teeth","sides","coils","holes","bolts","grooves","pressure","rot","a1","a2","angle","gusset"]);function G(n){return JSON.parse(JSON.stringify(n))}function Ge(n,a,e){let t=G(n);if(t.pts=t.pts.map((s)=>({x:s.x+a,y:s.y+e})),t.kind==="dimension"&&typeof t.p.offset==="number"&&t.extra.axis!=="aligned")t.p.offset+=t.extra.axis==="v"?a:e;return t}function Je(n,a){let e=Q(n,a);return{x:(e.minX+e.maxX)/2,y:(e.minY+e.maxY)/2}}function Ze(n,a,e){let t=G(n),s=e*I,r=Math.cos(s),o=Math.sin(s);if(t.pts=t.pts.map((i)=>({x:a.x+(i.x-a.x)*r-(i.y-a.y)*o,y:a.y+(i.x-a.x)*o+(i.y-a.y)*r})),t.p.rot!==void 0)t.p.rot+=e;if(t.kind==="arc")t.p.a1=(t.p.a1??0)+e,t.p.a2=(t.p.a2??0)+e;if(t.kind==="line"&&t.p.angle!==void 0)t.p.angle+=e;if(t.kind==="dimension"&&t.extra.axis==="h"&&Math.abs((e%180+180)%180-90)<0.001)t.extra.axis="v",delete t.p.offset;else if(t.kind==="dimension"&&t.extra.axis==="v"&&Math.abs((e%180+180)%180-90)<0.001)t.extra.axis="h",delete t.p.offset;return t}function qe(n,a,e){let t=G(n);if(t.pts=t.pts.map((s)=>e==="v"?{x:2*a.x-s.x,y:s.y}:{x:s.x,y:2*a.y-s.y}),t.kind==="rect"&&t.pts[0])if(e==="v")t.pts[0].x-=t.p.w??0;else t.pts[0].y-=t.p.h??0;if(t.kind==="arc"){let s=t.p.a1??0,r=t.p.a2??0;if(e==="v")t.p.a1=180-r,t.p.a2=180-s;else t.p.a1=-r,t.p.a2=-s}if(t.p.rot!==void 0)t.p.rot=e==="v"?180-t.p.rot:-t.p.rot;if(t.kind==="dimension"&&typeof t.p.offset==="number"){if(t.extra.axis==="h"&&e==="h")t.p.offset=2*a.y-t.p.offset;if(t.extra.axis==="v"&&e==="v")t.p.offset=2*a.x-t.p.offset}return t}function et(n,a,e,t=e){let s=G(n);s.pts=s.pts.map((r)=>({x:a.x+(r.x-a.x)*e,y:a.y+(r.y-a.y)*t}));for(let r of Object.keys(s.p)){if(Ve.has(r))continue;let o=s.p[r];if(o===void 0)continue;if(r==="w"||r==="rx"||r==="length")s.p[r]=o*Math.abs(e);else if(r==="h"||r==="ry")s.p[r]=o*Math.abs(t);else if(r==="offset")s.p[r]=o;else s.p[r]=o*Math.abs(e)}if(s.kind==="rect"&&s.pts[0]){if(e<0)s.pts[0].x-=s.p.w??0;if(t<0)s.pts[0].y-=s.p.h??0}if(s.kind==="shaft"&&typeof s.extra.steps==="string"&&s.extra.steps)s.extra.steps=le(n).map((r)=>`${(r.len*Math.abs(e)).toFixed(3)}:${(r.dia*Math.abs(t)).toFixed(3)}`).join(",");if(s.kind==="dimension")delete s.p.offset;return s}function tt(n,a){let e=G(n);switch(e.id=q(),n.kind){case"circle":return e.p.r=Math.max(0.1,(n.p.r??25)+a),e;case"hole":return e.p.dia=Math.max(0.2,(n.p.dia??12)+2*a),e;case"arc":return e.p.r=Math.max(0.1,(n.p.r??30)+a),e;case"rect":{let t=e.pts[0];if(!t)return null;return t.x-=a,t.y-=a,e.p.w=Math.max(0.1,(n.p.w??100)+2*a),e.p.h=Math.max(0.1,(n.p.h??60)+2*a),e}case"ellipse":return e.p.rx=Math.max(0.1,(n.p.rx??40)+a),e.p.ry=Math.max(0.1,(n.p.ry??25)+a),e;case"polygon":return e.p.r=Math.max(0.1,(n.p.r??30)+a/Math.cos(Math.PI/Math.max(3,n.p.sides??6))),e;case"line":{let[t,s]=n.pts;if(!t||!s||!e.pts[0]||!e.pts[1])return null;let r=Math.atan2(s.y-t.y,s.x-t.x),o={x:-Math.sin(r)*a,y:Math.cos(r)*a};return e.pts[0]={x:t.x+o.x,y:t.y+o.y},e.pts[1]={x:s.x+o.x,y:s.y+o.y},e}case"polyline":{let t=n.extra.closed===!0,s=n.pts;if(s.length<2)return null;return e.pts=s.map((r,o)=>{let i=s[(o-1+s.length)%s.length]??r,l=s[(o+1)%s.length]??r,c=t||o>0?i:r,u=t||o<s.length-1?l:r,y=u.x-c.x,x=u.y-c.y,f=Math.hypot(y,x)||1;return{x:r.x+-x/f*a,y:r.y+y/f*a}}),e}default:return null}}function nt(n,a){let e=[];for(let t of j(n,a))if(t.type==="poly"&&t.pts.length>=2){let s=M("polyline",t.pts[0]??{x:0,y:0},{},{closed:t.closed},t.pts);s.layerId=n.layerId,s.color=n.color,s.width=n.width,e.push(s)}else if(t.type==="circle"){let s=M("circle",t.c,{r:t.r},{centerMark:!1});s.layerId=n.layerId,s.color=n.color,s.width=n.width,e.push(s)}else if(t.type==="arc"){let s=M("arc",t.c,{r:t.r,a1:t.a1/I,a2:t.a2/I});s.layerId=n.layerId,s.color=n.color,s.width=n.width,e.push(s)}else if(t.type==="text"){let s=M("text",t.pos,{size:t.size,rot:t.rot},{},void 0,t.text);s.layerId=n.layerId,s.color=n.color,e.push(s)}return e}function st(n,a){let e=Q(n,a),t=e.maxX-e.minX,s=e.maxY-e.minY,r=n.pts[0]??{x:0,y:0},o="";if(n.kind==="gear"){let i=W(n.p.module??2,n.p.teeth??24,n.p.pressure??20);o=` module ${n.p.module} teeth ${n.p.teeth} pitch Ø${i.pitchDia.toFixed(2)} tip Ø${i.tipDia.toFixed(2)} root Ø${i.rootDia.toFixed(2)}`}if(n.kind==="circle")o=` Ø${((n.p.r??0)*2).toFixed(2)}`;if(n.kind==="line"&&n.pts[1])o=` length ${C(r,n.pts[1]).toFixed(2)}`;return`${ve[n.kind]} at (${r.x.toFixed(1)}, ${r.y.toFixed(1)}) size ${t.toFixed(1)}×${s.toFixed(1)} mm${o}`}function ue(n){return JSON.stringify(n)}function pe(n){try{let a=JSON.parse(n);if(!a||!Array.isArray(a.entities)||!Array.isArray(a.layers))return null;let e=te(typeof a.name==="string"?a.name:"Untitled drawing");if(e.entities=a.entities.filter((t)=>t&&typeof t.kind==="string"&&Array.isArray(t.pts)).map((t)=>({...t,p:t.p??{},extra:t.extra??{},color:t.color??null,width:t.width??null})),e.layers=a.layers.filter((t)=>t&&typeof t.id==="string"),!e.layers.length)e.layers=ee();if(a.unit&&a.unit in Z)e.unit=a.unit;if(typeof a.decimals==="number")e.decimals=Math.max(0,Math.min(4,a.decimals));return e}catch{return null}}function ne(n,a,e="application/octet-stream"){let t=typeof a==="string"?new Blob([a],{type:e}):a,s=URL.createObjectURL(t),r=document.createElement("a");r.href=s,r.download=n,document.body.appendChild(r),r.click(),r.remove(),setTimeout(()=>URL.revokeObjectURL(s),4000)}function ot(n){return n.replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")||"drawing"}function Ie(n){return n.entities.filter((a)=>{let e=n.layers.find((t)=>t.id===a.layerId);return!e||e.visible})}function fe(n,a){return n.layers.find((e)=>e.id===a.layerId)??n.layers[0]??ee()[0]}function Fe(n,a){return a.color??fe(n,a).color}var Ae={solid:[],dashed:[6,3],hidden:[4,2.5],center:[14,3,3,3]},it=[[1,255,0,0],[2,255,255,0],[3,0,255,0],[4,0,255,255],[5,0,0,255],[6,255,0,255],[7,255,255,255],[8,128,128,128],[9,192,192,192],[30,255,127,0],[140,0,127,255]];function me(n){let a=/^#?([0-9a-f]{6})$/i.exec(n.trim());if(!a||!a[1])return 7;let e=parseInt(a[1],16),t=e>>16&255,s=e>>8&255,r=e&255,o=7,i=1/0;for(let[l,c,u,y]of it){let x=(t-c)**2+(s-u)**2+(r-y)**2;if(x<i)i=x,o=l}return o}var rt={solid:"CONTINUOUS",dashed:"DASHED",hidden:"HIDDEN",center:"CENTER"};function Ce(n){let a=[],e=(s,r)=>{a.push(String(s),typeof r==="number"?at(r):r)};e(0,"SECTION"),e(2,"HEADER"),e(9,"$ACADVER"),e(1,"AC1009"),e(9,"$INSUNITS"),e(70,4),e(9,"$MEASUREMENT"),e(70,1),e(0,"ENDSEC"),e(0,"SECTION"),e(2,"TABLES"),e(0,"TABLE"),e(2,"LTYPE"),e(70,4);let t=[["CONTINUOUS","Solid line",[]],["DASHED","Dashed __ __ __",[6,-3]],["HIDDEN","Hidden _ _ _",[4,-2.5]],["CENTER","Center ____ _ ____",[14,-3,3,-3]]];for(let[s,r,o]of t){e(0,"LTYPE"),e(2,s),e(70,0),e(3,r),e(72,65),e(73,o.length),e(40,o.reduce((i,l)=>i+Math.abs(l),0));for(let i of o)e(49,i)}e(0,"ENDTAB"),e(0,"TABLE"),e(2,"LAYER"),e(70,n.layers.length);for(let s of n.layers)e(0,"LAYER"),e(2,Re(s.name)),e(70,s.locked?4:0),e(62,s.visible?me(s.color):-me(s.color)),e(6,rt[s.lineType]??"CONTINUOUS");e(0,"ENDTAB"),e(0,"ENDSEC"),e(0,"SECTION"),e(2,"ENTITIES");for(let s of Ie(n)){if(s.kind==="image")continue;let r=fe(n,s),o=Re(r.name),i=me(Fe(n,s));for(let l of j(s,n))ct(e,l,o,i)}return e(0,"ENDSEC"),e(0,"EOF"),a.join(`
+`)+`
+`}function at(n){return Number.isInteger(n)?String(n):n.toFixed(6).replace(/0+$/,"").replace(/\.$/,"")}function Re(n){return n.replace(/[^\w\- ]+/g,"_").slice(0,31)||"0"}function ct(n,a,e,t){if(a.type==="circle")n(0,"CIRCLE"),n(8,e),n(62,t),n(10,a.c.x),n(20,a.c.y),n(30,0),n(40,a.r);else if(a.type==="arc")n(0,"ARC"),n(8,e),n(62,t),n(10,a.c.x),n(20,a.c.y),n(30,0),n(40,a.r),n(50,Ne(a.a1*180/Math.PI)),n(51,Ne(a.a2*180/Math.PI));else if(a.type==="poly"){if(a.pts.length===2&&!a.closed){let[s,r]=a.pts;if(!s||!r)return;n(0,"LINE"),n(8,e),n(62,t),n(10,s.x),n(20,s.y),n(30,0),n(11,r.x),n(21,r.y),n(31,0);return}n(0,"POLYLINE"),n(8,e),n(62,t),n(66,1),n(70,a.closed?1:0),n(10,0),n(20,0),n(30,0);for(let s of a.pts)n(0,"VERTEX"),n(8,e),n(10,s.x),n(20,s.y),n(30,0);n(0,"SEQEND"),n(8,e)}else if(a.type==="text"){if(n(0,"TEXT"),n(8,e),n(62,t),n(10,a.pos.x),n(20,a.pos.y),n(30,0),n(40,a.size),n(1,a.text.replace(/[\r\n]+/g," ")),a.rot)n(50,a.rot);if(a.align!=="left")n(72,a.align==="center"?1:2),n(11,a.pos.x),n(21,a.pos.y),n(31,0)}}function Ne(n){let a=n%360;if(a<0)a+=360;return a}function he(n){return n.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}function Le(n){let a=V(n)??{minX:-50,minY:-50,maxX:50,maxY:50},e=Math.max(5,Math.max(a.maxX-a.minX,a.maxY-a.minY)*0.05),t=a.minX-e,s=a.minY-e,r=a.maxX-a.minX+e*2,o=a.maxY-a.minY+e*2,i=[];i.push('<?xml version="1.0" encoding="UTF-8"?>'),i.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${r.toFixed(2)}mm" height="${o.toFixed(2)}mm" viewBox="${t.toFixed(3)} ${(-(s+o)).toFixed(3)} ${r.toFixed(3)} ${o.toFixed(3)}">`),i.push(`<title>${he(n.name)} — SmartCAD Mechanical (units: mm)</title>`),i.push(`<rect x="${t}" y="${-(s+o)}" width="${r}" height="${o}" fill="#0b1118"/>`);for(let l of n.layers){if(!l.visible)continue;let c=n.entities.filter((u)=>u.layerId===l.id);if(!c.length)continue;i.push(`<g id="${he(l.name)}" stroke="${l.color}" fill="none" stroke-width="${l.width}" stroke-linecap="round" stroke-linejoin="round">`);for(let u of c){if(u.kind==="image")continue;let y=u.color??l.color,x=u.width??l.width,f=Ae[l.lineType]??[],h=f.length?` stroke-dasharray="${f.join(" ")}"`:"";for(let p of j(u,n))i.push(lt(p,y,x,h))}i.push("</g>")}return i.push("</svg>"),i.join(`
+`)}function lt(n,a,e,t){let s=`stroke="${a}" stroke-width="${e}"${t}`;if(n.type==="circle")return`<circle cx="${v(n.c.x)}" cy="${v(-n.c.y)}" r="${v(n.r)}" ${s}/>`;if(n.type==="arc"){let{a1:r,a2:o}=n,i=o-r;while(i<0)i+=Math.PI*2;let l={x:n.c.x+n.r*Math.cos(r),y:n.c.y+n.r*Math.sin(r)},c={x:n.c.x+n.r*Math.cos(o),y:n.c.y+n.r*Math.sin(o)},u=i>Math.PI?1:0;return`<path d="M ${v(l.x)} ${v(-l.y)} A ${v(n.r)} ${v(n.r)} 0 ${u} 0 ${v(c.x)} ${v(-c.y)}" ${s}/>`}if(n.type==="poly"){let r=n.pts.map((o)=>`${v(o.x)},${v(-o.y)}`).join(" ");return n.closed?`<polygon points="${r}" ${s}/>`:`<polyline points="${r}" ${s}/>`}if(n.type==="text"){let r=n.align==="center"?"middle":n.align==="right"?"end":"start",o=n.rot?` transform="rotate(${v(-n.rot)} ${v(n.pos.x)} ${v(-n.pos.y)})"`:"";return`<text x="${v(n.pos.x)}" y="${v(-n.pos.y)}" font-family="monospace" font-size="${v(n.size)}" fill="${a}" stroke="none" text-anchor="${r}"${o}>${he(n.text)}</text>`}return""}var v=(n)=>n.toFixed(3);function Oe(n){let a=V(n)??{minX:-50,minY:-50,maxX:50,maxY:50},e=841.89,t=595.28,s=42,r=Math.max(1,a.maxX-a.minX),o=Math.max(1,a.maxY-a.minY),i=Math.min(757.89/r,483.28/o),l=42+(757.89-r*i)/2-a.minX*i,c=70+(483.28-o*i)/2-a.minY*i,u=(T)=>l+T*i,y=(T)=>c+T*i,x=(T)=>{let R=/^#?([0-9a-f]{6})$/i.exec(T.trim());if(!R||!R[1])return[0,0,0];let A=parseInt(R[1],16);return[(A>>16&255)/255,(A>>8&255)/255,(A&255)/255]},f=(T)=>{let[R,A,B]=x(T),P=0.3*R+0.59*A+0.11*B>0.55?0.45:0.85;return[R*P,A*P,B*P]},h=[];h.push("1 1 1 rg","0 0 841.89 595.28 re f"),h.push("0.15 0.2 0.28 RG","1.2 w","21 21 799.89 553.28 re S");let p=i/2.834645669291339,b=p>=0.98&&p<=1.02?"Scale 1:1 (true size)":p>1?`Scale ${p.toFixed(2)}:1 (enlarged to fit A4)`:`Scale 1:${(1/p).toFixed(2)} (reduced to fit A4)`;h.push("BT /F1 13 Tf 0.1 0.14 0.2 rg",`42 559.28 Td (${de(n.name)}) Tj ET`),h.push("BT /F1 9 Tf 0.35 0.42 0.5 rg",`42 26 Td (${de(`SmartCAD Mechanical  |  Units: mm  |  ${b}  |  ${new Date().toISOString().slice(0,10)}`)}) Tj ET`);for(let T of Ie(n)){if(T.kind==="image")continue;let R=fe(n,T),[A,B,S]=f(Fe(n,T)),P=Math.max(0.4,(T.width??R.width)*i*0.6),F=Ae[R.lineType]??[];h.push(`${A.toFixed(3)} ${B.toFixed(3)} ${S.toFixed(3)} RG`),h.push(`${P.toFixed(2)} w`),h.push(F.length?`[${F.map((E)=>(E*i*0.7).toFixed(1)).join(" ")}] 0 d`:"[] 0 d");for(let E of j(T,n))if(E.type==="poly"&&E.pts.length>=2){let[L,...Y]=E.pts;if(!L)continue;h.push(`${v(u(L.x))} ${v(y(L.y))} m`);for(let _ of Y)h.push(`${v(u(_.x))} ${v(y(_.y))} l`);if(E.closed)h.push("h");h.push("S")}else if(E.type==="circle"||E.type==="arc"){let L=E.type==="circle"?0:E.a1,Y=E.type==="circle"?Math.PI*2:E.a2-E.a1;while(Y<0)Y+=Math.PI*2;let _=Math.max(2,Math.ceil(Y/(Math.PI/2))),K=Y/_,z=1.3333333333333333*Math.tan(K/4),U={x:E.c.x+E.r*Math.cos(L),y:E.c.y+E.r*Math.sin(L)};h.push(`${v(u(U.x))} ${v(y(U.y))} m`);for(let oe=1;oe<=_;oe++){let ie=L+K*(oe-1),re=L+K*oe,Me={x:E.c.x+E.r*Math.cos(ie),y:E.c.y+E.r*Math.sin(ie)},J={x:E.c.x+E.r*Math.cos(re),y:E.c.y+E.r*Math.sin(re)},ke={x:Me.x-z*E.r*Math.sin(ie),y:Me.y+z*E.r*Math.cos(ie)},we={x:J.x+z*E.r*Math.sin(re),y:J.y-z*E.r*Math.cos(re)};h.push(`${v(u(ke.x))} ${v(y(ke.y))} ${v(u(we.x))} ${v(y(we.y))} ${v(u(J.x))} ${v(y(J.y))} c`),U=J}h.push("S")}else if(E.type==="text"){let L=Math.max(5,E.size*i),Y=E.text.length*L*0.6,_=u(E.pos.x);if(E.align==="center")_-=Y/2;if(E.align==="right")_-=Y;let K=E.rot*Math.PI/180,z=Math.cos(K),U=Math.sin(K);h.push(`${A.toFixed(3)} ${B.toFixed(3)} ${S.toFixed(3)} rg`),h.push(`BT /F1 ${L.toFixed(1)} Tf ${z.toFixed(3)} ${U.toFixed(3)} ${(-U).toFixed(3)} ${z.toFixed(3)} ${v(_)} ${v(y(E.pos.y))} Tm (${de(E.text)}) Tj ET`)}}let m=h.join(`
+`),g=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Kids [3 0 R] /Count 1 >>","<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",`<< /Length ${m.length} >>
+stream
+${m}
+endstream`,"<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>"],d=`%PDF-1.4
+`,k=[];g.forEach((T,R)=>{k.push(d.length),d+=`${R+1} 0 obj
+${T}
+endobj
+`});let D=d.length;d+=`xref
+0 ${g.length+1}
+0000000000 65535 f 
+`;for(let T of k)d+=`${String(T).padStart(10,"0")} 00000 n 
+`;return d+=`trailer
+<< /Size ${g.length+1} /Root 1 0 R >>
+startxref
+${D}
+%%EOF
+`,new Blob([d],{type:"application/pdf"})}function de(n){return n.replace(/[^\x20-\x7E]/g,"?").replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)")}function yt(n,a){let e=ot(n.name);if(a==="dxf")ne(`${e}.dxf`,Ce(n),"application/dxf");else if(a==="svg")ne(`${e}.svg`,Le(n),"image/svg+xml");else if(a==="pdf")ne(`${e}.pdf`,Oe(n));else ne(`${e}.scm`,ue(n),"application/json")}function ut(n){let a=n.split(/\r?\n/),e=[];for(let y=0;y+1<a.length;y+=2){let x=parseInt((a[y]??"").trim(),10);if(Number.isNaN(x))continue;e.push([x,(a[y+1]??"").trim()])}let t=te("Imported DXF"),s=new Map,r=(y)=>{let x=y.toLowerCase(),f=s.get(x);if(f)return f;let h=t.layers.find((b)=>b.name.toLowerCase()===x);if(h)return s.set(x,h),h;let p={id:q(),name:y||"Imported",color:"#22d3ee",width:0.5,lineType:"solid",visible:!0,locked:!1};return t.layers.push(p),s.set(x,p),p},o="",i=0,l=(y)=>{let x=new Map,f=y;while(f<e.length){let h=e[f];if(!h)break;if(h[0]===0)break;let p=x.get(h[0])??[];p.push(h[1]),x.set(h[0],p),f++}return{codes:x,next:f}},c=(y,x,f=0,h=0)=>{let p=Number(y.get(x)?.[f]);return Number.isFinite(p)?p:h},u=(y,x,f="")=>y.get(x)?.[0]??f;while(i<e.length){let y=e[i];if(!y)break;let[x,f]=y;if(x===0&&f==="SECTION"){o=e[i+1]?.[1]??"",i+=2;continue}if(x===0&&f==="ENDSEC"){o="",i++;continue}if(o!=="ENTITIES"||x!==0){i++;continue}let h=f;if(h==="LINE"){let{codes:p,next:b}=l(i+1),m=M("line",{x:c(p,10),y:c(p,20)},{},{},[{x:c(p,10),y:c(p,20)},{x:c(p,11),y:c(p,21)}]);m.layerId=r(u(p,8,"Object")).id,t.entities.push(m),i=b}else if(h==="CIRCLE"){let{codes:p,next:b}=l(i+1),m=M("circle",{x:c(p,10),y:c(p,20)},{r:c(p,40)},{centerMark:!1});m.layerId=r(u(p,8,"Object")).id,t.entities.push(m),i=b}else if(h==="ARC"){let{codes:p,next:b}=l(i+1),m=M("arc",{x:c(p,10),y:c(p,20)},{r:c(p,40),a1:c(p,50),a2:c(p,51)});m.layerId=r(u(p,8,"Object")).id,t.entities.push(m),i=b}else if(h==="TEXT"||h==="MTEXT"){let{codes:p,next:b}=l(i+1),m=M("text",{x:c(p,10),y:c(p,20)},{size:c(p,40,0,4),rot:c(p,50)},{},void 0,u(p,1).replace(/\\P/g," ").replace(/[{}]/g,""));m.layerId=r(u(p,8,"Annotations")).id,t.entities.push(m),i=b}else if(h==="LWPOLYLINE"){let{codes:p,next:b}=l(i+1),m=p.get(10)??[],g=p.get(20)??[],d=m.map((k,D)=>({x:Number(k)||0,y:Number(g[D])||0}));if(d.length>=2){let k=(c(p,70)&1)===1,D=M("polyline",d[0]??{x:0,y:0},{},{closed:k},d);D.layerId=r(u(p,8,"Object")).id,t.entities.push(D)}i=b}else if(h==="POLYLINE"){let{codes:p,next:b}=l(i+1),m=(c(p,70)&1)===1,g=u(p,8,"Object"),d=[],k=b;while(k<e.length&&e[k]?.[0]===0&&e[k]?.[1]==="VERTEX"){let D=l(k+1);d.push({x:c(D.codes,10),y:c(D.codes,20)}),k=D.next}if(e[k]?.[1]==="SEQEND")k=l(k+1).next;if(d.length>=2){let D=M("polyline",d[0]??{x:0,y:0},{},{closed:m},d);D.layerId=r(g).id,t.entities.push(D)}i=k}else if(h==="ELLIPSE"){let{codes:p,next:b}=l(i+1),m=c(p,10),g=c(p,20),d=c(p,11),k=c(p,21),D=Math.hypot(d,k),T=c(p,40,0,1),R=M("ellipse",{x:m,y:g},{rx:D,ry:D*T,rot:Math.atan2(k,d)*180/Math.PI});R.layerId=r(u(p,8,"Object")).id,t.entities.push(R),i=b}else if(h==="POINT"){let{codes:p,next:b}=l(i+1),m={x:c(p,10),y:c(p,20)},g=M("centerline",m,{},{},[{x:m.x-3,y:m.y},{x:m.x+3,y:m.y}]);g.layerId=r(u(p,8,"Construction")).id,t.entities.push(g),i=b}else{let{next:p}=l(i+1);i=Math.max(p,i+1)}}return t}function pt(n){let a=te("Imported SVG"),e=new DOMParser().parseFromString(n,"image/svg+xml"),t=(i,l,c=0)=>{let u=parseFloat(i.getAttribute(l)??"");return Number.isFinite(u)?u:c},s=(i)=>-i,r=(i)=>{let l=i.match(/[MLHVCQZmlhvcqz]|-?\d*\.?\d+(?:e[-+]?\d+)?/g)??[],c=0,u="",y={x:0,y:0},x=[],f=!1,h=()=>{if(x.length>=2)a.entities.push(M("polyline",x[0]??{x:0,y:0},{},{closed:f},x));x=[],f=!1},p=()=>{let b=Number(l[c++]);return Number.isFinite(b)?b:0};while(c<l.length){let b=l[c]??"";if(/[A-Za-z]/.test(b))u=b,c++;let m=u===u.toLowerCase()&&u!=="",g=u.toUpperCase();if(g==="Z"){f=!0,h(),u="";continue}if(g==="M"){h();let d=p(),k=p();if(y=m?{x:y.x+d,y:y.y+k}:{x:d,y:s(k)},!m)y={x:d,y:s(k)};x=[{...y}],u=m?"l":"L";continue}if(g==="L"){let d=p(),k=p();y=m?{x:y.x+d,y:y.y-k}:{x:d,y:s(k)},x.push({...y});continue}if(g==="H"){let d=p();y={x:m?y.x+d:d,y:y.y},x.push({...y});continue}if(g==="V"){let d=p();y={x:y.x,y:m?y.y-d:s(d)},x.push({...y});continue}if(g==="C"||g==="Q"){let d=[],k=g==="C"?6:4;for(let S=0;S<k;S++)d.push(p());let D=d[k-2]??0,T=d[k-1]??0,R=m?{x:y.x+D,y:y.y-T}:{x:D,y:s(T)},A=m?{x:y.x+(d[0]??0),y:y.y-(d[1]??0)}:{x:d[0]??0,y:s(d[1]??0)},B=g==="C"?m?{x:y.x+(d[2]??0),y:y.y-(d[3]??0)}:{x:d[2]??0,y:s(d[3]??0)}:A;for(let S=1;S<=16;S++){let P=S/16,F=1-P;x.push({x:F**3*y.x+3*F*F*P*A.x+3*F*P*P*B.x+P**3*R.x,y:F**3*y.y+3*F*F*P*A.y+3*F*P*P*B.y+P**3*R.y})}y=R;continue}c++}h()},o=(i)=>{let l=i.tagName.toLowerCase();if(l==="line")a.entities.push(M("line",{x:t(i,"x1"),y:s(t(i,"y1"))},{},{},[{x:t(i,"x1"),y:s(t(i,"y1"))},{x:t(i,"x2"),y:s(t(i,"y2"))}]));else if(l==="circle")a.entities.push(M("circle",{x:t(i,"cx"),y:s(t(i,"cy"))},{r:t(i,"r")},{centerMark:!1}));else if(l==="ellipse")a.entities.push(M("ellipse",{x:t(i,"cx"),y:s(t(i,"cy"))},{rx:t(i,"rx"),ry:t(i,"ry")}));else if(l==="rect"){let c=t(i,"x"),u=t(i,"y"),y=t(i,"width"),x=t(i,"height");if(y>0&&x>0)a.entities.push(M("rect",{x:c,y:s(u+x)},{w:y,h:x,thickness:0,fillet:t(i,"rx")}))}else if(l==="polyline"||l==="polygon"){let c=(i.getAttribute("points")??"").trim().split(/[\s,]+/).map(Number).filter(Number.isFinite),u=[];for(let y=0;y+1<c.length;y+=2)u.push({x:c[y]??0,y:s(c[y+1]??0)});if(u.length>=2)a.entities.push(M("polyline",u[0]??{x:0,y:0},{},{closed:l==="polygon"},u))}else if(l==="path")r(i.getAttribute("d")??"");else if(l==="text"){let c=(i.textContent??"").trim();if(c)a.entities.push(M("text",{x:t(i,"x"),y:s(t(i,"y"))},{size:t(i,"font-size",5)},{},void 0,c))}for(let c of Array.from(i.children))o(c)};if(e.documentElement)o(e.documentElement);return a}function xt(n){return pe(n)}var se={mm:1,cm:10,m:1000,in:25.4,inch:25.4,inches:25.4,ft:304.8,feet:304.8,foot:304.8,'"':25.4};function mt(n){let a=[],e=/(\d+(?:\.\d+)?)\s*(mm|cm|inches|inch|in|feet|foot|ft|m|")?(?![a-z])/g,t;while((t=e.exec(n))!==null){let s=Number(t[1]);if(!Number.isFinite(s))continue;let r=t[2]?se[t[2]]??1:1;a.push({value:Math.round(s*r*1e4)/1e4,index:t.index,raw:t[0]})}return a}function w(n,a,e){for(let t of e){let s=n.indexOf(t);if(s<0)continue;let r=a.find((i)=>i.index>=s+t.length&&i.index<s+t.length+14),o=[...a].reverse().find((i)=>i.index+i.raw.length<=s&&s-(i.index+i.raw.length)<8);if(r&&o){let i=r.index-(s+t.length),l=s-(o.index+o.raw.length);if((t==="diameter"||t==="dia"||t==="ø")&&l<=2)return o.value;return i>l+3?o.value:r.value}if(r)return r.value;if(o)return o.value}return}function dt(n,a){let e=/\bx\s*[:=]?\s*(-?\d+(?:\.\d+)?)/.exec(n),t=/\by\s*[:=]?\s*(-?\d+(?:\.\d+)?)/.exec(n);return{x:e?Number(e[1]):0,y:t?Number(t[1]):0}}function ht(n,a){let e=n.toLowerCase().trim(),t=mt(e),s=dt(e,t),r=(...o)=>o.some((i)=>e.includes(i));if(r("dimension")&&r("all","necessary","everything","add"))return{message:"Added dimensions to the drawing.",entities:[],dimensionAll:!0};if(r("hole")&&r("corner")){let o=w(e,t,["diameter","dia","ø","holes of","hole of"])??t[0]?.value??10,i=a.entities.filter((y)=>y.kind==="rect"),l=i[i.length-1],c,u;if(l&&l.pts[0]){let y=l.pts[0],x=l.p.w??100,f=l.p.h??60,h=Math.max(10,o);c=[{x:y.x+h,y:y.y+h},{x:y.x+x-h,y:y.y+h},{x:y.x+h,y:y.y+f-h},{x:y.x+x-h,y:y.y+f-h}],u=`Added four Ø${o} holes at the plate corners (inset ${h} mm).`}else c=[{x:-40,y:-20},{x:40,y:-20},{x:-40,y:20},{x:40,y:20}],u=`No plate found, so I placed four Ø${o} holes in an 80×40 mm pattern — drag them or draw a plate first next time.`;return{message:u,entities:c.map((y)=>M("hole",y,{dia:o}))}}if(r("gear")){let o=Math.round(w(e,t,["teeth","tooth","z="])??24),i=w(e,t,["module","mod"])??2,l=w(e,t,["pressure angle","pressure"])??20,c=w(e,t,["bore"])??12,u=W(i,o,l);return{message:`Gear drawn: ${o} teeth, module ${i}, pitch Ø${u.pitchDia.toFixed(1)}, tip Ø${u.tipDia.toFixed(1)}, root Ø${u.rootDia.toFixed(1)} mm.`,entities:[M("gear",s,{module:i,teeth:o,pressure:l,bore:c})]}}if(r("shaft")){let o=w(e,t,["long","length"])??t[0]?.value??150,i=w(e,t,["diameter","dia","ø"])??t[1]?.value??25,l=r("keyway")?Math.round(i/4):0,c=M("shaft",{x:s.x-o/2,y:s.y},{length:o,dia:i,keywayW:l,keywayL:Math.min(40,o/3)});return{message:`Shaft drawn: ${o} mm long, Ø${i} mm${l?`, with ${l} mm keyway`:""}.`,entities:[c]}}if(r("plate","rectangle","rectangular")){let o=/(\d+(?:\.\d+)?)\s*(mm|cm|inches|inch|in|feet|foot|ft|m)?\s*(?:x|by|×)\s*(\d+(?:\.\d+)?)\s*(mm|cm|inches|inch|in|feet|foot|ft|m)?/.exec(e),i=o?Number(o[1])*(o[2]?se[o[2]]??1:o[4]?se[o[4]]??1:1):w(e,t,["length","long"])??t[0]?.value??100,l=o?Number(o[3])*(o[4]?se[o[4]]??1:o[2]?se[o[2]]??1:1):w(e,t,["width","wide"])??t[1]?.value??60,c=w(e,t,["thick"])??10;return{message:`Plate drawn: ${i} × ${l} mm, thickness ${c} mm (noted in properties).`,entities:[M("rect",{x:s.x-i/2,y:s.y-l/2},{w:i,h:l,thickness:c})]}}if(r("flange")){let o=w(e,t,["diameter","dia","ø","od"])??t[0]?.value??120,i=Math.round(w(e,t,["holes","bolts"])??6),l=w(e,t,["hole dia","holes of"])??11,c=w(e,t,["bore"])??Math.round(o/3);return{message:`Flange drawn: Ø${o}, ${i} holes Ø${l} on Ø${Math.round(o*0.79)} bolt circle.`,entities:[M("flange",s,{od:o,bcd:Math.round(o*0.79),holes:i,holeDia:l,bore:c})]}}if(r("bearing")){let o=w(e,t,["outer","od"])??t[0]?.value??52,i=w(e,t,["inner","id","bore"])??t[1]?.value??25;return{message:`Bearing drawn: outer Ø${o}, inner Ø${i} mm.`,entities:[M("bearing",s,{od:o,id:i})]}}if(r("pulley")){let o=w(e,t,["diameter","dia","ø","od"])??t[0]?.value??100,i=w(e,t,["bore"])??20;return{message:`Pulley drawn: Ø${o}, bore Ø${i} mm.`,entities:[M("pulley",s,{od:o,bore:i})]}}if(r("bracket")){let o=w(e,t,["length","long"])??t[0]?.value??90,i=w(e,t,["height","high"])??t[1]?.value??70;return{message:`L-bracket drawn: ${o} × ${i} mm.`,entities:[M("bracket",s,{w:o,h:i})]}}if(r("spring")){let o=w(e,t,["long","length"])??t[0]?.value??80,i=w(e,t,["diameter","dia","ø","od"])??t[1]?.value??30,l=w(e,t,["coils","turns"])??8;return{message:`Spring drawn: ${o} mm free length, Ø${i}, ${l} coils.`,entities:[M("spring",{x:s.x-o/2,y:s.y},{length:o,od:i,coils:l})]}}if(r("coupling")){let o=w(e,t,["diameter","dia","ø","od"])??t[0]?.value??60,i=w(e,t,["bore"])??25;return{message:`Coupling drawn: Ø${o}, bore Ø${i} mm.`,entities:[M("coupling",s,{od:o,bore:i})]}}if(r("bolt")){let o=Number(/\bm\s*(\d+(?:\.\d+)?)/.exec(e)?.[1])||(w(e,t,["diameter","dia"])??t[0]?.value??10),i=w(e,t,["long","length"])??t[1]?.value??40;return{message:`Bolt drawn: M${o} × ${i} mm.`,entities:[M("bolt",s,{dia:o,length:i})]}}if(r("nut")){let o=Number(/\bm\s*(\d+(?:\.\d+)?)/.exec(e)?.[1])||(w(e,t,["diameter","dia"])??t[0]?.value??10),i=Math.round(o*1.7);return{message:`Nut drawn: M${o}, ${i} mm across flats.`,entities:[M("nut",s,{acrossFlats:i,bore:o})]}}if(r("thread")){let o=Number(/\bm\s*(\d+(?:\.\d+)?)/.exec(e)?.[1])||(w(e,t,["diameter","dia"])??t[0]?.value??16),i=w(e,t,["long","length"])??50,l=w(e,t,["pitch"])??Math.max(0.5,o/8);return{message:`Thread drawn: M${o} × ${l} pitch, ${i} mm long.`,entities:[M("thread",{x:s.x-i/2,y:s.y},{length:i,dia:o,pitch:l})]}}if(r("slot")){let o=w(e,t,["long","length","centres","centers"])??t[0]?.value??40,i=w(e,t,["wide","width","diameter","dia"])??t[1]?.value??12;return{message:`Slot drawn: ${o} mm centres, ${i} mm wide.`,entities:[M("slot",s,{length:o,width:i})]}}if(r("keyway","key way")){let o=w(e,t,["wide","width"])??t[0]?.value??8,i=w(e,t,["bore","shaft","diameter","dia"])??25;return{message:`Keyway drawn: ${o} mm wide on Ø${i} bore.`,entities:[M("keyway",s,{w:o,h:o/2,bore:i})]}}if(r("hole")){let o=w(e,t,["diameter","dia","ø","of"])??t[0]?.value??12;return{message:`Hole drawn: Ø${o} at (${s.x}, ${s.y}).`,entities:[M("hole",s,{dia:o})]}}if(r("circle")){let o=w(e,t,["diameter","dia","ø"]),i=w(e,t,["radius","r="])??(o?o/2:t[0]?.value??25);return{message:`Circle drawn: Ø${(i*2).toFixed(1)} at (${s.x}, ${s.y}).`,entities:[M("circle",s,{r:i},{centerMark:!0})]}}if(r("polygon","hexagon","pentagon","octagon","triangle","square")){let o=r("hexagon")?6:r("pentagon")?5:r("octagon")?8:r("triangle")?3:r("square")?4:Math.round(w(e,t,["sides","sided"])??6),i=w(e,t,["radius","across"])??t[t.length-1]?.value??30;return{message:`${o}-sided polygon drawn, circumradius ${i} mm.`,entities:[M("polygon",s,{r:i,sides:o})]}}if(r("line")){let o=w(e,t,["long","length"])??t[0]?.value??100,i=w(e,t,["angle","degrees","deg","°"])??0;return{message:`Line drawn: ${o} mm at ${i}°.`,entities:[M("line",s,{length:o,angle:i})]}}if(r("text","label","write")){let i=/["']([^"']+)["']/.exec(n)?.[1]??n.replace(/^(add|draw|write|text|label)\s*/i,"").trim();if(i)return{message:`Text added: "${i}".`,entities:[M("text",s,{size:6},{},void 0,i)]}}return null}function ft(n){let a=[],e=(t,s,r={},o={})=>{let i=M("dimension",s[0]??{x:0,y:0},{size:4,...o},{dimType:t,...r},s);a.push(i)};for(let t of n.entities){if(a.length>=40)break;let s=t.pts[0];if(!s)continue;switch(t.kind){case"rect":{let r=t.p.w??0,o=t.p.h??0;e("linear",[{x:s.x,y:s.y},{x:s.x+r,y:s.y}],{axis:"h"},{offset:s.y-12}),e("linear",[{x:s.x,y:s.y},{x:s.x,y:s.y+o}],{axis:"v"},{offset:s.x-12});break}case"circle":e("diameter",[s,{x:s.x+(t.p.r??0)*Math.SQRT1_2,y:s.y+(t.p.r??0)*Math.SQRT1_2}],{},{value:(t.p.r??0)*2});break;case"hole":e("diameter",[s,{x:s.x+(t.p.dia??0)/2*Math.SQRT1_2,y:s.y+(t.p.dia??0)/2*Math.SQRT1_2}],{},{value:t.p.dia??0});break;case"shaft":{let r=t.p.length??0,o=t.p.dia??0;e("linear",[{x:s.x,y:s.y-o/2},{x:s.x+r,y:s.y-o/2}],{axis:"h"},{offset:s.y-o/2-12}),e("leader",[{x:s.x+r/2,y:s.y+o/2},{x:s.x+r/2+14,y:s.y+o/2+14}],{label:`Ø${o}`});break}case"gear":{let r=W(t.p.module??2,t.p.teeth??24,t.p.pressure??20);if(e("diameter",[s,{x:s.x+r.pitchR*Math.SQRT1_2,y:s.y+r.pitchR*Math.SQRT1_2}],{label:`PCD Ø${r.pitchDia.toFixed(1)}`},{value:r.pitchDia}),(t.p.bore??0)>0)e("diameter",[s,{x:s.x-(t.p.bore??0)/2*Math.SQRT1_2,y:s.y-(t.p.bore??0)/2*Math.SQRT1_2}],{},{value:t.p.bore??0});break}case"flange":e("diameter",[s,{x:s.x+(t.p.od??0)/2*Math.SQRT1_2,y:s.y+(t.p.od??0)/2*Math.SQRT1_2}],{},{value:t.p.od??0}),e("leader",[{x:s.x,y:s.y+(t.p.bcd??0)/2},{x:s.x+16,y:s.y+(t.p.bcd??0)/2+14}],{label:`${t.p.holes}× Ø${t.p.holeDia} on PCD Ø${t.p.bcd}`});break;case"bearing":e("diameter",[s,{x:s.x+(t.p.od??0)/2*Math.SQRT1_2,y:s.y+(t.p.od??0)/2*Math.SQRT1_2}],{},{value:t.p.od??0}),e("diameter",[s,{x:s.x-(t.p.id??0)/2*Math.SQRT1_2,y:s.y-(t.p.id??0)/2*Math.SQRT1_2}],{},{value:t.p.id??0});break;case"line":{let r=t.pts[1];if(r)e("aligned",[s,r],{axis:"aligned"},{offset:10});break}case"bracket":{let r=t.p.w??0,o=t.p.h??0;e("linear",[{x:s.x,y:s.y},{x:s.x+r,y:s.y}],{axis:"h"},{offset:s.y-12}),e("linear",[{x:s.x,y:s.y},{x:s.x,y:s.y+o}],{axis:"v"},{offset:s.x-12});break}case"slot":e("leader",[{x:s.x,y:s.y+(t.p.width??0)/2},{x:s.x+14,y:s.y+(t.p.width??0)/2+14}],{label:`Slot ${t.p.width} wide × ${t.p.length} centres`});break;default:break}}return a}function gt(n){if(n.kind==="dimensionAll")return null;let a=n.kind,e={...n.params};if(a==="circle"&&e.dia&&!e.r)e.r=e.dia/2;let t={x:n.x,y:n.y};if(a==="rect")t={x:n.x,y:n.y};if(a==="polyline"&&n.points&&n.points.length>=2)return M("polyline",n.points[0]??t,{},{},n.points);return M(a,t,e,{},void 0,n.text)}window.CAD={...xe,...ge,...be};})();
+
+</script>
+<script>
+"use strict";
+/* SmartCAD Mechanical — downloadable single-file edition.
+   Fully client-side: no server, no network. Projects + autosave use
+   localStorage when available; .SCM download/upload always works. */
+const C = window.CAD;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (ch) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+
+// ---------------------------------------------------------------- storage
+const store = {
+  ok: (() => { try { localStorage.setItem("__scm_t", "1"); localStorage.removeItem("__scm_t"); return true; } catch { return false; } })(),
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* ignore */ } },
+};
+const DRAFT_KEY = "smartcad-file-draft-v1";
+const PROJECTS_KEY = "smartcad-file-projects-v1";
+const SETTINGS_KEY = "smartcad-file-settings-v1";
+
+// ---------------------------------------------------------------- state
+let doc = C.emptyDoc();
+let projectId = null;
+let tool = "select";
+let panel = null;              // draw|mech|dim|props|layers|ai|file
+let pending = [];              // tapped points for the active tool
+let selectedId = null;
+let cursor = null;
+let view = { cx: 0, cy: 0, scale: 2.4 };
+let toolParams = {};
+let textInput = "NOTE";
+let dimNote = "NOTE";
+let dimTol = "";
+let activeLayerId = "object";
+let undoStack = [], redoStack = [];
+let aiLog = [];
+const settings = Object.assign(
+  { snapGrid: true, snapObject: true, showGrid: true, gridSpacing: 5 },
+  (() => { try { return JSON.parse(store.get(SETTINGS_KEY) || "{}"); } catch { return {}; } })(),
+);
+const edit = { dx: 10, dy: 0, angle: 45, scale: 1.5, stretch: 1.5, offset: 5,
+  rows: 2, cols: 3, spacingX: 30, spacingY: 30, polarCount: 6, fillet: 5, chamfer: 3 };
+
+const DRAW_TOOLS = [
+  ["select", "Select", "➤"], ["pan", "Pan", "✋"],
+  ["line", "Line", "╱"], ["polyline", "Polyline", "⌁"], ["rect", "Rectangle", "▭"],
+  ["circle", "Circle", "○"], ["arc", "Arc", "◠"], ["ellipse", "Ellipse", "⬭"],
+  ["polygon", "Polygon", "⬠"], ["spline", "Spline", "∿"], ["freehand", "Freehand", "✎"],
+  ["text", "Text", "T"], ["centerline", "Centerline", "—·—"],
+];
+const MECH_TOOLS = [
+  ["shaft", "Shaft", "▬"], ["gear", "Gear", "⚙"], ["flange", "Flange", "◎"],
+  ["bearing", "Bearing", "◉"], ["pulley", "Pulley", "◍"], ["bolt", "Bolt", "⊣"],
+  ["nut", "Nut", "⬡"], ["hole", "Hole", "⊕"], ["slot", "Slot", "⬮"],
+  ["keyway", "Keyway", "⊔"], ["thread", "Thread", "≋"], ["bracket", "Bracket", "∟"],
+  ["spring", "Spring", "∿∿"], ["coupling", "Coupling", "⊟"],
+];
+const DIM_TOOLS = [
+  ["dim-linear-h", "Linear ↔", "↔"], ["dim-linear-v", "Linear ↕", "↕"],
+  ["dim-aligned", "Aligned", "⤢"], ["dim-radius", "Radius", "R"],
+  ["dim-diameter", "Diameter", "Ø"], ["dim-angular", "Angular", "∠"],
+  ["dim-baseline", "Baseline", "⊢⊢"], ["dim-chain", "Chain", "⊢⊣"],
+  ["dim-leader", "Leader note", "↙"], ["dim-centermark", "Center mark", "✛"],
+  ["trim", "Trim line", "✂"], ["extend", "Extend line", "⇥"],
+];
+const TOOL_HINT = {
+  select: "Tap an object to select it. Drag it to move, drag empty space to pan. Pinch to zoom.",
+  pan: "Drag to pan. Pinch or use +/− to zoom.",
+  line: "Tap start point, then end point — or set Length/Angle below and tap Place exact.",
+  polyline: "Tap each vertex, then Finish (or Close).",
+  rect: "Tap one corner, then the opposite corner — or set Length/Width below and tap Place exact.",
+  circle: "Tap centre, then a point on the circle — or set Radius below and tap Place exact.",
+  arc: "Tap centre, then start point, then end point.",
+  ellipse: "Set Radius X/Y below, then tap the centre (or Place exact).",
+  polygon: "Set sides/radius below, then tap the centre (or Place exact).",
+  spline: "Tap control points, then Finish.",
+  freehand: "Drag on the canvas to sketch.",
+  text: "Type the text below, then tap where it goes.",
+  centerline: "Tap the two ends of the centerline.",
+  shaft: "Set length/diameter below (steps editable in Properties), then tap the shaft centre.",
+  gear: "Set module/teeth/pressure angle below, then tap the gear centre.",
+  "dim-linear-h": "Tap the two points to dimension, then tap to position the dimension line.",
+  "dim-linear-v": "Tap the two points to dimension, then tap to position the dimension line.",
+  "dim-aligned": "Tap the two points, then tap to position the dimension line.",
+  "dim-radius": "Tap a circle, hole, arc or gear.",
+  "dim-diameter": "Tap a circle, hole, gear, flange or bearing.",
+  "dim-angular": "Tap the vertex, then a point on each side of the angle.",
+  "dim-baseline": "Tap the base point, then each point to dimension from it. Finish when done.",
+  "dim-chain": "Tap successive points along the chain. Finish when done.",
+  "dim-leader": "Type the note below, tap the feature, then tap where the note sits.",
+  "dim-centermark": "Tap a circle to toggle its center mark.",
+  trim: "Tap a line near the part to remove — it trims to the nearest crossing line.",
+  extend: "Tap a line near the end to extend — it extends to the nearest crossing line.",
+};
+const NAV = [
+  ["draw", "Draw", "✎"], ["mech", "Mech", "⚙"], ["dim", "Dim", "↔"],
+  ["props", "Props", "☰"], ["layers", "Layers", "▦"], ["ai", "Assistant", "✦"],
+  ["file", "File", "▣"],
+];
+
+// ---------------------------------------------------------------- helpers
+const selected = () => doc.entities.find((e) => e.id === selectedId) || null;
+const layerOf = (ent) => doc.layers.find((l) => l.id === ent.layerId);
+const layerLocked = (ent) => !!(layerOf(ent) && layerOf(ent).locked);
+function notice(msg) { $("notice").textContent = msg; }
+function saveSettings() { store.set(SETTINGS_KEY, JSON.stringify(settings)); }
+
+let autosaveTimer = null;
+function scheduleAutosave() {
+  $("saveState").textContent = "● unsaved";
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => {
+    const ok = store.set(DRAFT_KEY, JSON.stringify({ data: C.serializeDoc(doc), projectId }));
+    $("saveState").textContent = ok ? "✓ autosaved" : "⚠ no local storage — use File → .SCM";
+  }, 600);
+}
+function pushHistory() {
+  undoStack.push(C.serializeDoc(doc));
+  if (undoStack.length > 60) undoStack.shift();
+  redoStack = [];
+  syncUndoBtns();
+}
+function syncUndoBtns() {
+  $("undoBtn").disabled = !undoStack.length;
+  $("redoBtn").disabled = !redoStack.length;
+}
+function commit(nextDoc, msg, keepSelection) {
+  pushHistory();
+  doc = nextDoc;
+  if (keepSelection !== undefined) selectedId = keepSelection;
+  afterChange(msg);
+}
+function commitEntities(entities, msg, keepSelection) {
+  commit({ ...doc, entities }, msg, keepSelection);
+}
+function addEntities(ents, msg) {
+  if (!ents.length) { if (msg) notice(msg); return; }
+  commitEntities([...doc.entities, ...ents], msg, ents[ents.length - 1].id);
+}
+function afterChange(msg) {
+  if (msg) notice(msg);
+  $("projName").value = doc.name;
+  $("entCount").textContent = doc.entities.length + " objects";
+  scheduleAutosave();
+  draw();
+  if (panel) renderSheet();
+  renderParamStrip();
+}
+function undo() {
+  if (!undoStack.length) return;
+  redoStack.push(C.serializeDoc(doc));
+  const prev = C.parseDoc(undoStack.pop());
+  if (prev) { doc = prev; selectedId = null; pending = []; }
+  syncUndoBtns(); afterChange("Undone.");
+}
+function redo() {
+  if (!redoStack.length) return;
+  undoStack.push(C.serializeDoc(doc));
+  const next = C.parseDoc(redoStack.pop());
+  if (next) { doc = next; selectedId = null; pending = []; }
+  syncUndoBtns(); afterChange("Redone.");
+}
+
+// ---------------------------------------------------------------- renderer
+const DASH_PX = { solid: [], dashed: [8, 5], hidden: [5, 4], center: [18, 4, 4, 4] };
+const imageCache = new Map();
+function cachedImage(src) {
+  let img = imageCache.get(src);
+  if (!img) {
+    img = new Image();
+    img.onload = () => draw();
+    img.src = src;
+    if (imageCache.size > 8) imageCache.clear();
+    imageCache.set(src, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+function drawDoc(ctx, d, v, w, h, opts) {
+  opts = opts || {};
+  const scale = v.scale;
+  const X = (x) => (x - v.cx) * scale + w / 2;
+  const Y = (y) => h / 2 - (y - v.cy) * scale;
+  ctx.fillStyle = opts.background || "#0b1118";
+  ctx.fillRect(0, 0, w, h);
+  if (opts.showGrid) {
+    const base = opts.gridSpacing || 10;
+    let step = base;
+    let guard = 0;
+    while (step * scale < 22 && guard++ < 40) step *= 2;
+    guard = 0;
+    while (step * scale > 110 && step > base && guard++ < 40) step /= 2;
+    const minX = v.cx - w / 2 / scale, maxX = v.cx + w / 2 / scale;
+    const minY = v.cy - h / 2 / scale, maxY = v.cy + h / 2 / scale;
+    ctx.strokeStyle = "rgba(56,89,122,0.28)"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = Math.ceil(minX / step) * step; gx <= maxX; gx += step) { ctx.moveTo(X(gx), 0); ctx.lineTo(X(gx), h); }
+    for (let gy = Math.ceil(minY / step) * step; gy <= maxY; gy += step) { ctx.moveTo(0, Y(gy)); ctx.lineTo(w, Y(gy)); }
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(244,114,182,0.55)";
+    ctx.beginPath();
+    ctx.moveTo(X(0), 0); ctx.lineTo(X(0), h);
+    ctx.moveTo(0, Y(0)); ctx.lineTo(w, Y(0));
+    ctx.stroke();
+    ctx.fillStyle = "rgba(244,114,182,0.9)";
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.fillText("Y", X(0) + 5, 14);
+    ctx.fillText("X", w - 14, Y(0) - 5);
+    ctx.fillText("0,0", X(0) + 5, Y(0) + 14);
+  }
+  const drawEnt = (ent, override) => {
+    const layer = d.layers.find((l) => l.id === ent.layerId);
+    if (!override && layer && !layer.visible) return;
+    const color = (override && override.color) || ent.color || (layer && layer.color) || "#22d3ee";
+    const widthMm = ent.width != null ? ent.width : (layer ? layer.width : 0.5);
+    ctx.strokeStyle = color; ctx.fillStyle = color;
+    ctx.lineWidth = Math.max(0.8, Math.min(5, widthMm * scale));
+    ctx.setLineDash((override && override.dash) || DASH_PX[layer ? layer.lineType : "solid"] || []);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (const shape of C.shapesOf(ent, d)) {
+      if (shape.type === "poly") {
+        if (shape.pts.length < 2) continue;
+        ctx.beginPath();
+        shape.pts.forEach((q, i) => (i === 0 ? ctx.moveTo(X(q.x), Y(q.y)) : ctx.lineTo(X(q.x), Y(q.y))));
+        if (shape.closed) ctx.closePath();
+        if (shape.closed && shape.pts.length === 3) ctx.fill(); else ctx.stroke();
+      } else if (shape.type === "circle") {
+        ctx.beginPath();
+        ctx.arc(X(shape.c.x), Y(shape.c.y), Math.abs(shape.r * scale), 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (shape.type === "arc") {
+        ctx.beginPath();
+        ctx.arc(X(shape.c.x), Y(shape.c.y), Math.abs(shape.r * scale), -shape.a1, -shape.a2, true);
+        ctx.stroke();
+      } else if (shape.type === "text") {
+        ctx.save(); ctx.setLineDash([]);
+        const sizePx = Math.max(8, shape.size * scale);
+        ctx.font = sizePx + "px ui-monospace, monospace";
+        ctx.textAlign = shape.align === "center" ? "center" : shape.align === "right" ? "right" : "left";
+        ctx.textBaseline = "middle";
+        ctx.translate(X(shape.pos.x), Y(shape.pos.y));
+        if (shape.rot) ctx.rotate((-shape.rot * Math.PI) / 180);
+        if (ent.kind === "dimension") {
+          const tw = ctx.measureText(shape.text).width;
+          const x0 = shape.align === "center" ? -tw / 2 : shape.align === "right" ? -tw : 0;
+          ctx.fillStyle = opts.background || "#0b1118";
+          ctx.fillRect(x0 - 3, -sizePx * 0.62, tw + 6, sizePx * 1.24);
+          ctx.fillStyle = color;
+        }
+        ctx.fillText(shape.text, 0, 0);
+        ctx.restore();
+      } else if (shape.type === "image") {
+        const img = shape.src ? cachedImage(shape.src) : null;
+        if (img) {
+          ctx.save(); ctx.setLineDash([]); ctx.globalAlpha = 0.85;
+          ctx.drawImage(img, X(shape.pos.x), Y(shape.pos.y + shape.h), shape.w * scale, shape.h * scale);
+          ctx.restore();
+        } else {
+          ctx.strokeRect(X(shape.pos.x), Y(shape.pos.y + shape.h), shape.w * scale, shape.h * scale);
+        }
+      }
+    }
+    ctx.setLineDash([]);
+  };
+  for (const ent of d.entities) drawEnt(ent);
+  if (opts.preview) drawEnt(opts.preview, { color: "#f5b53f", dash: [6, 4] });
+  if (opts.pendingPts && opts.pendingPts.length) {
+    ctx.fillStyle = "#f5b53f";
+    for (const q of opts.pendingPts) ctx.fillRect(X(q.x) - 3, Y(q.y) - 3, 6, 6);
+    if (opts.pendingPts.length > 1) {
+      ctx.strokeStyle = "rgba(245,181,63,0.8)"; ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      opts.pendingPts.forEach((q, i) => (i === 0 ? ctx.moveTo(X(q.x), Y(q.y)) : ctx.lineTo(X(q.x), Y(q.y))));
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  if (opts.selectedId) {
+    const sel = d.entities.find((e) => e.id === opts.selectedId);
+    if (sel) {
+      const bb = C.entBBox(sel, d);
+      ctx.strokeStyle = "#f5b53f"; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+      ctx.strokeRect(X(bb.minX) - 6, Y(bb.maxY) - 6, (bb.maxX - bb.minX) * scale + 12, (bb.maxY - bb.minY) * scale + 12);
+      ctx.setLineDash([]); ctx.fillStyle = "#f5b53f";
+      for (const q of sel.pts.slice(0, 24)) ctx.fillRect(X(q.x) - 3, Y(q.y) - 3, 6, 6);
+    }
+  }
+  if (opts.cursor) {
+    const cx = X(opts.cursor.x), cy = Y(opts.cursor.y);
+    ctx.strokeStyle = "rgba(245,181,63,0.75)"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - 16, cy); ctx.lineTo(cx + 16, cy);
+    ctx.moveTo(cx, cy - 16); ctx.lineTo(cx, cy + 16);
+    ctx.stroke();
+    ctx.strokeRect(cx - 5, cy - 5, 10, 10);
+  }
+}
+function fitView(d, w, h) {
+  const bb = C.docBBox(d);
+  if (!bb) return { cx: 0, cy: 0, scale: Math.max(1.2, Math.min(w, h) / 220) };
+  const dw = Math.max(20, bb.maxX - bb.minX), dh = Math.max(20, bb.maxY - bb.minY);
+  const scale = Math.max(0.05, Math.min(40, Math.min(w / (dw * 1.25), h / (dh * 1.25))));
+  return { cx: (bb.minX + bb.maxX) / 2, cy: (bb.minY + bb.maxY) / 2, scale };
+}
+function renderThumbnail(d) {
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 320; canvas.height = 200;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    drawDoc(ctx, d, fitView(d, 320, 200), 320, 200, { showGrid: false });
+    return canvas.toDataURL("image/jpeg", 0.72);
+  } catch { return null; }
+}
+
+// ---------------------------------------------------------------- canvas
+const canvas = $("cv");
+let size = { w: 300, h: 300 };
+function resize() {
+  const r = $("canvasWrap").getBoundingClientRect();
+  size = { w: Math.max(50, r.width), h: Math.max(50, r.height) };
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(size.w * dpr);
+  canvas.height = Math.round(size.h * dpr);
+  draw();
+}
+function previewEnt() {
+  if (!cursor || !pending.length) return null;
+  const a = pending[0];
+  if (tool === "line" || tool === "centerline")
+    return C.makeEnt(tool, a, {}, {}, [a, cursor]);
+  if (tool === "rect")
+    return C.makeEnt("rect", { x: Math.min(a.x, cursor.x), y: Math.min(a.y, cursor.y) },
+      { w: Math.abs(cursor.x - a.x), h: Math.abs(cursor.y - a.y), thickness: 0 });
+  if (tool === "circle") return C.makeEnt("circle", a, { r: C.dist(a, cursor) }, { centerMark: false });
+  if (tool === "arc" && pending.length >= 2) {
+    const b = pending[1];
+    return C.makeEnt("arc", a, { r: C.dist(a, b),
+      a1: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI,
+      a2: Math.atan2(cursor.y - a.y, cursor.x - a.x) * 180 / Math.PI });
+  }
+  if (tool === "freehand" && pending.length > 1)
+    return C.makeEnt("freehand", a, {}, {}, pending);
+  if ((tool === "polyline" || tool === "spline") && pending.length >= 1)
+    return C.makeEnt("polyline", a, {}, {}, [...pending, cursor]);
+  if (tool.startsWith("dim-") && tool !== "dim-angular")
+    return C.makeEnt("line", pending[pending.length - 1], {}, {}, [pending[pending.length - 1], cursor]);
+  return null;
+}
+function draw() {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawDoc(ctx, doc, view, size.w, size.h, {
+    selectedId, preview: previewEnt(), cursor,
+    pendingPts: pending, showGrid: settings.showGrid, gridSpacing: settings.gridSpacing,
+  });
+  $("coords").textContent = cursor
+    ? "X " + C.fmtNum(cursor.x, doc.unit, doc.decimals) + "  Y " + C.fmtNum(cursor.y, doc.unit, doc.decimals) + " " + C.UNIT_LABEL[doc.unit]
+    : "X —  Y — " + C.UNIT_LABEL[doc.unit];
+  $("zoomLabel").textContent = Math.round(view.scale * 100) / 100 + " px/" + C.UNIT_LABEL[doc.unit] +
+    (settings.snapGrid ? " · snap " + settings.gridSpacing : "");
+}
+const toModel = (sx, sy) => ({
+  x: view.cx + (sx - size.w / 2) / view.scale,
+  y: view.cy - (sy - size.h / 2) / view.scale,
+});
+function snap(pt) {
+  if (settings.snapObject) {
+    const tol = 14 / view.scale;
+    let best = null, bestD = tol;
+    for (const ent of doc.entities) {
+      const layer = layerOf(ent);
+      if (layer && (!layer.visible || layer.locked)) continue;
+      for (const q of C.snapPointsOf(ent, doc)) {
+        const d = C.dist(pt, q);
+        if (d < bestD) { bestD = d; best = q; }
+      }
+    }
+    if (best) return { ...best };
+  }
+  if (settings.snapGrid && settings.gridSpacing > 0) {
+    const g = settings.gridSpacing;
+    return { x: Math.round(pt.x / g) * g, y: Math.round(pt.y / g) * g };
+  }
+  return pt;
+}
+function zoomBy(factor, centre) {
+  const scale = Math.max(0.02, Math.min(200, view.scale * factor));
+  if (!centre) { view = { ...view, scale }; }
+  else {
+    const k = view.scale / scale;
+    view = { scale, cx: centre.x - (centre.x - view.cx) * k, cy: centre.y - (centre.y - view.cy) * k };
+  }
+  draw();
+}
+function fit() { view = fitView(doc, size.w, size.h); draw(); }
+const fitSoon = () => setTimeout(fit, 60);
+
+// ---------------------------------------------------------------- tools
+function withLayer(ent) {
+  if (ent.kind === "dimension" || ent.kind === "centerline" || ent.kind === "text") return ent;
+  const layer = doc.layers.find((l) => l.id === activeLayerId);
+  if (layer && !layer.locked) ent.layerId = activeLayerId;
+  return ent;
+}
+function placeAt(kind, pt, params) {
+  let anchor = pt;
+  if (kind === "rect") anchor = { x: pt.x - (params.w || 100) / 2, y: pt.y - (params.h || 60) / 2 };
+  if (kind === "shaft" || kind === "thread" || kind === "spring")
+    anchor = { x: pt.x - (params.length || 100) / 2, y: pt.y };
+  if (kind === "bolt") anchor = { x: pt.x + (params.length || 40) / 2, y: pt.y };
+  if (kind === "bracket") anchor = { x: pt.x - (params.w || 90) / 2, y: pt.y - (params.h || 70) / 2 };
+  return withLayer(C.makeEnt(kind, anchor, params));
+}
+function chooseTool(next) {
+  tool = next;
+  pending = [];
+  const defs = C.PARAM_DEFS[next];
+  if (defs) {
+    toolParams = {};
+    for (const d of defs) toolParams[d.key] = d.def;
+  }
+  if (TOOL_HINT[next]) notice(TOOL_HINT[next]);
+  renderParamStrip();
+  if (panel) renderSheet();
+  draw();
+}
+function placeExact() {
+  const kind = tool;
+  if (!C.PARAM_DEFS[kind]) return;
+  const xIn = $("exactX"), yIn = $("exactY");
+  const px = xIn ? C.parseUnit(xIn.value, doc.unit) : 0;
+  const py = yIn ? C.parseUnit(yIn.value, doc.unit) : 0;
+  const pt = pending[0] || { x: px || 0, y: py || 0 };
+  let ent;
+  if (kind === "line") ent = withLayer(C.makeEnt("line", pt, toolParams));
+  else ent = placeAt(kind, pt, toolParams);
+  addEntities([ent], C.KIND_LABEL[kind] + " placed with exact dimensions. Open Props to edit parametrically.");
+  pending = [];
+}
+function finishPending(closed) {
+  if (tool === "polyline" && pending.length >= 2) {
+    addEntities([withLayer(C.makeEnt("polyline", pending[0], {}, { closed: !!closed }, pending))],
+      closed ? "Closed polyline created." : "Polyline created.");
+  } else if (tool === "spline" && pending.length >= 3) {
+    addEntities([withLayer(C.makeEnt("spline", pending[0], {}, {}, pending))],
+      "Spline created through the control points.");
+  } else if (tool === "dim-baseline" || tool === "dim-chain") {
+    notice("Dimension series finished.");
+  }
+  pending = [];
+  renderParamStrip(); draw();
+}
+function makeDim(dimType, pts, extra, p) {
+  return C.makeEnt("dimension", pts[0] || { x: 0, y: 0 },
+    Object.assign({ size: 4 }, p || {}),
+    Object.assign({ dimType }, dimTol.trim() ? { tol: dimTol.trim() } : {}, extra || {}), pts);
+}
+function handleDimTap(pt, rawPt) {
+  if (tool === "dim-centermark") {
+    const tol = 12 / view.scale;
+    const target = [...doc.entities].reverse().find((e) =>
+      (e.kind === "circle" || e.kind === "hole") && C.hitEnt(e, doc, rawPt, tol));
+    if (!target) { notice("Tap a circle or hole to toggle its center mark."); return; }
+    commitEntities(doc.entities.map((e) => e.id === target.id
+      ? { ...e, extra: { ...e.extra, centerMark: e.extra.centerMark !== true } } : e),
+      "Center mark toggled.", target.id);
+    return;
+  }
+  if (tool === "dim-radius" || tool === "dim-diameter") {
+    const tol = 14 / view.scale;
+    const target = [...doc.entities].reverse().find((e) =>
+      ["circle", "hole", "arc", "gear", "flange", "bearing", "pulley", "nut", "polygon"].includes(e.kind) &&
+      C.hitEnt(e, doc, rawPt, tol));
+    if (target && target.pts[0]) {
+      const c = target.pts[0];
+      let r = 10;
+      if (target.kind === "circle" || target.kind === "arc" || target.kind === "polygon") r = Math.abs(target.p.r || 10);
+      else if (target.kind === "hole") r = (target.p.dia || 12) / 2;
+      else if (target.kind === "gear") r = C.gearData(target.p.module || 2, target.p.teeth || 24, target.p.pressure || 20).pitchR;
+      else if (target.kind === "flange" || target.kind === "bearing" || target.kind === "pulley") r = (target.p.od || 50) / 2;
+      else if (target.kind === "nut") r = (target.p.bore || 10) / 2;
+      const ang = Math.atan2(rawPt.y - c.y, rawPt.x - c.x);
+      const onCircle = { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang) };
+      const value = tool === "dim-radius" ? r : r * 2;
+      addEntities([makeDim(tool === "dim-radius" ? "radius" : "diameter", [c, onCircle], {}, { value })],
+        (tool === "dim-radius" ? "Radius R" : "Diameter Ø") + C.fmtNum(value, doc.unit, doc.decimals) + " " + C.UNIT_LABEL[doc.unit] + " dimension added.");
+      return;
+    }
+    if (!pending.length) { pending = [pt]; notice("Now tap a point on the circle."); renderParamStrip(); draw(); return; }
+    const c = pending[0], r = C.dist(c, pt);
+    addEntities([makeDim(tool === "dim-radius" ? "radius" : "diameter", [c, pt], {}, { value: tool === "dim-radius" ? r : r * 2 })],
+      "Dimension added.");
+    pending = [];
+    return;
+  }
+  if (tool === "dim-angular") {
+    pending = [...pending, pt];
+    if (pending.length < 3) { renderParamStrip(); draw(); return; }
+    addEntities([makeDim("angular", pending)], "Angular dimension added.");
+    pending = [];
+    return;
+  }
+  if (tool === "dim-leader") {
+    if (!pending.length) { pending = [pt]; notice("Now tap where the note should sit."); renderParamStrip(); draw(); return; }
+    const ent = makeDim("leader", [pending[0], pt]);
+    ent.text = dimNote.trim() || "NOTE";
+    addEntities([ent], "Leader note “" + ent.text + "” added.");
+    pending = [];
+    return;
+  }
+  if (tool === "dim-baseline") {
+    if (!pending.length) { pending = [pt]; notice("Base point set. Tap each point to dimension from it, then Finish."); renderParamStrip(); draw(); return; }
+    const base = pending[0];
+    const offset = Math.max(base.y, pt.y) + 12 + (pending.length - 1) * 10;
+    addEntities([makeDim("linear", [base, pt], { axis: "h" }, { offset })], "Baseline dimension added — tap more points or Finish.");
+    pending = [...pending, pt];
+    renderParamStrip();
+    return;
+  }
+  if (tool === "dim-chain") {
+    if (!pending.length) { pending = [pt]; notice("Tap the next point in the chain, then Finish when done."); renderParamStrip(); draw(); return; }
+    const prev = pending[pending.length - 1];
+    const offset = Math.max(prev.y, pt.y) + 12;
+    addEntities([makeDim("linear", [prev, pt], { axis: "h" }, { offset })], "Chain dimension added — tap more points or Finish.");
+    pending = [...pending, pt];
+    renderParamStrip();
+    return;
+  }
+  if (pending.length < 2) { pending = [...pending, pt]; renderParamStrip(); draw(); return; }
+  const a = pending[0], b = pending[1];
+  if (tool === "dim-linear-h") {
+    addEntities([makeDim("linear", [a, b], { axis: "h" }, { offset: pt.y })],
+      "Horizontal dimension: " + C.fmt(Math.abs(b.x - a.x), doc.unit, doc.decimals) + ".");
+  } else if (tool === "dim-linear-v") {
+    addEntities([makeDim("linear", [a, b], { axis: "v" }, { offset: pt.x })],
+      "Vertical dimension: " + C.fmt(Math.abs(b.y - a.y), doc.unit, doc.decimals) + ".");
+  } else {
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    const n = { x: -Math.sin(ang), y: Math.cos(ang) };
+    const offset = (pt.x - a.x) * n.x + (pt.y - a.y) * n.y;
+    addEntities([makeDim("aligned", [a, b], { axis: "aligned" }, { offset })],
+      "Aligned dimension: " + C.fmt(C.dist(a, b), doc.unit, doc.decimals) + ".");
+  }
+  pending = [];
+}
+function trimExtend(mode, rawPt) {
+  const tol = 14 / view.scale;
+  const target = [...doc.entities].reverse().find((e) =>
+    e.kind === "line" && e.pts.length >= 2 && C.hitEnt(e, doc, rawPt, tol) && !layerLocked(e));
+  if (!target) { notice((mode === "trim" ? "Trim" : "Extend") + " works on lines — tap a line."); return; }
+  const a = target.pts[0], b = target.pts[1];
+  const dir = { x: b.x - a.x, y: b.y - a.y };
+  const len = Math.hypot(dir.x, dir.y) || 1;
+  const u = { x: dir.x / len, y: dir.y / len };
+  const hits = [];
+  for (const other of doc.entities) {
+    if (other.id === target.id) continue;
+    const segs = [];
+    if (other.kind === "line" && other.pts[0] && other.pts[1]) segs.push([other.pts[0], other.pts[1]]);
+    if (other.kind === "polyline")
+      for (let i = 0; i + 1 < other.pts.length; i++) segs.push([other.pts[i], other.pts[i + 1]]);
+    if (other.kind === "rect" && other.pts[0]) {
+      const r = other.pts[0], w = other.p.w || 0, h = other.p.h || 0;
+      const corners = [r, { x: r.x + w, y: r.y }, { x: r.x + w, y: r.y + h }, { x: r.x, y: r.y + h }];
+      for (let i = 0; i < 4; i++) segs.push([corners[i], corners[(i + 1) % 4]]);
+    }
+    for (const seg of segs) {
+      const c = seg[0], d = seg[1];
+      const v = { x: d.x - c.x, y: d.y - c.y };
+      const denom = u.x * v.y - u.y * v.x;
+      if (Math.abs(denom) < 1e-9) continue;
+      const t = ((c.x - a.x) * v.y - (c.y - a.y) * v.x) / denom;
+      const s = ((c.x - a.x) * u.y - (c.y - a.y) * u.x) / denom;
+      if (s >= -0.001 && s <= 1.001) hits.push({ t, pt: { x: a.x + u.x * t, y: a.y + u.y * t } });
+    }
+  }
+  const tapT = (rawPt.x - a.x) * u.x + (rawPt.y - a.y) * u.y;
+  let next = null;
+  if (mode === "trim") {
+    const inside = hits.filter((h) => h.t > 0.01 && h.t < len - 0.01)
+      .sort((h1, h2) => Math.abs(h1.t - tapT) - Math.abs(h2.t - tapT));
+    if (!inside.length) { notice("No crossing line found to trim to. Draw a cutting line across it first."); return; }
+    const hit = inside[0];
+    next = { ...target, pts: tapT < hit.t ? [hit.pt, b] : [a, hit.pt] };
+  } else {
+    const nearStart = tapT < len / 2;
+    const outside = hits.filter((h) => (nearStart ? h.t < -0.01 : h.t > len + 0.01))
+      .sort((h1, h2) => Math.abs(h1.t - tapT) - Math.abs(h2.t - tapT));
+    if (!outside.length) { notice("No line found to extend to in that direction."); return; }
+    next = { ...target, pts: nearStart ? [outside[0].pt, b] : [a, outside[0].pt] };
+  }
+  next.p = { ...next.p, length: C.dist(next.pts[0], next.pts[1]),
+    angle: Math.atan2(next.pts[1].y - next.pts[0].y, next.pts[1].x - next.pts[0].x) * 180 / Math.PI };
+  commitEntities(doc.entities.map((e) => (e.id === target.id ? next : e)),
+    mode === "trim" ? "Line trimmed to the crossing line." : "Line extended to the crossing line.", target.id);
+}
+function handleTap(rawPt) {
+  const pt = snap(rawPt);
+  if (tool === "select" || tool === "pan") return;
+  if (tool === "trim" || tool === "extend") { trimExtend(tool, rawPt); return; }
+  if (tool.startsWith("dim-")) { handleDimTap(pt, rawPt); return; }
+  const kind = tool;
+  if (kind === "line" || kind === "centerline") {
+    if (!pending.length) { pending = [pt]; renderParamStrip(); draw(); return; }
+    const a = pending[0];
+    const ent = withLayer(C.makeEnt(kind, a, {
+      length: C.dist(a, pt),
+      angle: Math.atan2(pt.y - a.y, pt.x - a.x) * 180 / Math.PI,
+    }, {}, [a, pt]));
+    addEntities([ent], C.KIND_LABEL[kind] + " " + C.fmt(C.dist(a, pt), doc.unit, doc.decimals) + " long.");
+    pending = [];
+    return;
+  }
+  if (kind === "polyline" || kind === "spline") {
+    pending = [...pending, pt]; renderParamStrip(); draw(); return;
+  }
+  if (kind === "rect") {
+    if (!pending.length) { pending = [pt]; renderParamStrip(); draw(); return; }
+    const a = pending[0];
+    const w = Math.abs(pt.x - a.x), h = Math.abs(pt.y - a.y);
+    if (w < 0.01 || h < 0.01) { notice("Rectangle needs two different corners."); return; }
+    const ent = withLayer(C.makeEnt("rect",
+      { x: Math.min(a.x, pt.x), y: Math.min(a.y, pt.y) },
+      Object.assign({}, toolParams, { w, h })));
+    addEntities([ent], "Rectangle " + C.fmt(w, doc.unit, doc.decimals) + " × " + C.fmt(h, doc.unit, doc.decimals) + ".");
+    pending = [];
+    return;
+  }
+  if (kind === "circle") {
+    if (!pending.length) { pending = [pt]; renderParamStrip(); draw(); return; }
+    const a = pending[0], r = C.dist(a, pt);
+    if (r < 0.01) { notice("Tap a point away from the centre to set the radius."); return; }
+    addEntities([withLayer(C.makeEnt("circle", a, { r }))],
+      "Circle Ø" + C.fmt(r * 2, doc.unit, doc.decimals) + " at (" + a.x.toFixed(1) + ", " + a.y.toFixed(1) + ").");
+    pending = [];
+    return;
+  }
+  if (kind === "arc") {
+    if (pending.length < 2) { pending = [...pending, pt]; renderParamStrip(); draw(); return; }
+    const a = pending[0], b = pending[1];
+    addEntities([withLayer(C.makeEnt("arc", a, {
+      r: C.dist(a, b),
+      a1: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI,
+      a2: Math.atan2(pt.y - a.y, pt.x - a.x) * 180 / Math.PI,
+    }))], "Arc R" + C.fmt(C.dist(a, b), doc.unit, doc.decimals) + ".");
+    pending = [];
+    return;
+  }
+  if (kind === "text") {
+    const content = textInput.trim() || "NOTE";
+    addEntities([C.makeEnt("text", pt, toolParams, {}, undefined, content)], "Text “" + content + "” placed.");
+    return;
+  }
+  if (kind === "freehand") return;
+  const ent = placeAt(kind, pt, toolParams);
+  let msg = C.KIND_LABEL[kind] + " placed at (" + pt.x.toFixed(1) + ", " + pt.y.toFixed(1) + "). Tap again for another, or Select to edit.";
+  if (kind === "gear") {
+    const g = C.gearData(toolParams.module || 2, toolParams.teeth || 24, toolParams.pressure || 20);
+    msg = "Gear: " + toolParams.teeth + " teeth, module " + toolParams.module +
+      ", pitch Ø" + g.pitchDia.toFixed(1) + ", tip Ø" + g.tipDia.toFixed(1) + ", root Ø" + g.rootDia.toFixed(1) + " mm.";
+  }
+  addEntities([ent], msg);
+}
+
+// ---------------------------------------------------------------- pointer
+const pointers = new Map();
+let drag = null;
+canvas.addEventListener("pointerdown", (e) => {
+  const r = canvas.getBoundingClientRect();
+  const sx = e.clientX - r.left, sy = e.clientY - r.top;
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  pointers.set(e.pointerId, { x: sx, y: sy });
+  if (pointers.size === 2) {
+    const pts = [...pointers.values()];
+    drag = { mode: "pinch", pinchDist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+      lastPt: { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 } };
+    return;
+  }
+  const model = toModel(sx, sy);
+  cursor = snap(model);
+  if (tool === "freehand") { drag = { mode: "freehand" }; pending = [model]; draw(); return; }
+  if (tool === "pan") { drag = { mode: "pan", startX: sx, startY: sy, startView: { ...view } }; return; }
+  if (tool === "select") {
+    const tol = 12 / view.scale;
+    const hit = [...doc.entities].reverse().find((ent) => {
+      const layer = layerOf(ent);
+      return (!layer || layer.visible) && C.hitEnt(ent, doc, model, tol);
+    });
+    if (hit) {
+      selectedId = hit.id;
+      drag = { mode: "move", entId: hit.id, lastPt: model, moved: false, historyPushed: false };
+      notice(C.describeEnt(hit, doc) + " — drag to move, or open Props to edit exact values.");
+      if (panel === "props") renderSheet();
+      draw();
+    } else {
+      drag = { mode: "pan", startX: sx, startY: sy, startView: { ...view }, moved: false };
+    }
+    return;
+  }
+  drag = { mode: "tap", startX: sx, startY: sy };
+  draw();
+});
+canvas.addEventListener("pointermove", (e) => {
+  const r = canvas.getBoundingClientRect();
+  const sx = e.clientX - r.left, sy = e.clientY - r.top;
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: sx, y: sy });
+  const model = toModel(sx, sy);
+  if (!drag) {
+    if (e.pointerType === "mouse") { cursor = snap(model); draw(); }
+    return;
+  }
+  if (drag.mode === "pinch" && pointers.size >= 2) {
+    const pts = [...pointers.values()];
+    const distNow = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    const factor = distNow / Math.max(1, drag.pinchDist || distNow);
+    const scale = Math.max(0.02, Math.min(200, view.scale * factor));
+    view = { scale, cx: view.cx - (mid.x - drag.lastPt.x) / scale, cy: view.cy + (mid.y - drag.lastPt.y) / scale };
+    drag.pinchDist = distNow; drag.lastPt = mid;
+    draw(); return;
+  }
+  if (drag.mode === "pan") {
+    view = { ...drag.startView,
+      cx: drag.startView.cx - (sx - drag.startX) / drag.startView.scale,
+      cy: drag.startView.cy + (sy - drag.startY) / drag.startView.scale };
+    if (Math.hypot(sx - drag.startX, sy - drag.startY) > 6) drag.moved = true;
+    draw(); return;
+  }
+  if (drag.mode === "move") {
+    const ent = doc.entities.find((x) => x.id === drag.entId);
+    if (!ent || layerLocked(ent)) return;
+    const dx = model.x - drag.lastPt.x, dy = model.y - drag.lastPt.y;
+    if (Math.abs(dx) + Math.abs(dy) < 0.001) return;
+    if (!drag.historyPushed) { pushHistory(); drag.historyPushed = true; }
+    drag.moved = true; drag.lastPt = model;
+    doc = { ...doc, entities: doc.entities.map((x) => (x.id === drag.entId ? C.translateEnt(x, dx, dy) : x)) };
+    cursor = snap(model);
+    scheduleAutosave();
+    draw(); return;
+  }
+  if (drag.mode === "freehand") {
+    const last = pending[pending.length - 1];
+    if (pending.length <= 600 && (!last || C.dist(last, model) >= 1.2 / view.scale + 0.4)) {
+      pending = [...pending, model];
+      draw();
+    }
+    return;
+  }
+  cursor = snap(model);
+  draw();
+});
+function pointerEnd(e) {
+  const r = canvas.getBoundingClientRect();
+  const sx = e.clientX - r.left, sy = e.clientY - r.top;
+  pointers.delete(e.pointerId);
+  if (pointers.size > 0) return;
+  const d = drag; drag = null;
+  if (!d) return;
+  const model = toModel(sx, sy);
+  if (d.mode === "freehand") {
+    if (pending.length >= 2)
+      addEntities([withLayer(C.makeEnt("freehand", pending[0], {}, {}, pending))], "Freehand sketch added.");
+    pending = [];
+    return;
+  }
+  if (d.mode === "move" && d.moved) {
+    const ent = doc.entities.find((x) => x.id === d.entId);
+    if (ent) notice(C.describeEnt(ent, doc) + " — moved.");
+    if (panel === "props") renderSheet();
+    return;
+  }
+  if (d.mode === "pan" && tool === "select" && !d.moved) {
+    selectedId = null;
+    if (panel === "props") renderSheet();
+    draw(); return;
+  }
+  if (d.mode === "tap" && Math.hypot(sx - d.startX, sy - d.startY) < 14) handleTap(model);
+}
+canvas.addEventListener("pointerup", pointerEnd);
+canvas.addEventListener("pointercancel", pointerEnd);
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12, toModel(e.clientX - r.left, e.clientY - r.top));
+}, { passive: false });
+
+// ---------------------------------------------------------------- edit ops
+function requireSelected() {
+  const s = selected();
+  if (!s) { notice("Select an object first (Draw → Select, tap the object), then use the edit operation."); return null; }
+  if (layerLocked(s)) {
+    notice("“" + (layerOf(s) ? layerOf(s).name : "") + "” layer is locked. Unlock it in Layers first.");
+    return null;
+  }
+  return s;
+}
+function replaceSelected(next, msg) {
+  commitEntities(doc.entities.map((e) => (e.id === next.id ? next : e)), msg, next.id);
+}
+const editOps = {
+  move() { const s = requireSelected(); if (s) replaceSelected(C.translateEnt(s, edit.dx, edit.dy), "Moved by (" + edit.dx + ", " + edit.dy + ") mm."); },
+  copy() {
+    const s = requireSelected(); if (!s) return;
+    const copy = C.translateEnt(s, edit.dx, edit.dy); copy.id = C.uid();
+    addEntities([copy], "Copied with offset (" + edit.dx + ", " + edit.dy + ") mm.");
+  },
+  rotate() { const s = requireSelected(); if (s) replaceSelected(C.rotateEnt(s, C.entCenter(s, doc), edit.angle), "Rotated " + edit.angle + "°."); },
+  mirrorH() { const s = requireSelected(); if (s) replaceSelected(C.mirrorEnt(s, C.entCenter(s, doc), "h"), "Mirrored top↔bottom."); },
+  mirrorV() { const s = requireSelected(); if (s) replaceSelected(C.mirrorEnt(s, C.entCenter(s, doc), "v"), "Mirrored left↔right."); },
+  scale() {
+    const s = requireSelected(); if (!s) return;
+    if (edit.scale <= 0) { notice("Scale factor must be above zero."); return; }
+    replaceSelected(C.scaleEnt(s, C.entCenter(s, doc), edit.scale), "Scaled ×" + edit.scale + ".");
+  },
+  stretch() { const s = requireSelected(); if (s) replaceSelected(C.scaleEnt(s, C.entCenter(s, doc), edit.stretch, 1), "Stretched horizontally ×" + edit.stretch + "."); },
+  offset() {
+    const s = requireSelected(); if (!s) return;
+    const off = C.offsetEnt(s, edit.offset);
+    if (!off) { notice("Offset is not available for " + C.KIND_LABEL[s.kind] + " — explode it first, or offset a line/circle/rectangle/polyline."); return; }
+    addEntities([off], "Offset copy created " + edit.offset + " mm outward.");
+  },
+  arrayRect() {
+    const s = requireSelected(); if (!s) return;
+    const rows = Math.max(1, Math.round(edit.rows)), cols = Math.max(1, Math.round(edit.cols));
+    if (rows * cols > 400) { notice("Array too large — keep rows × columns under 400 to stay fast."); return; }
+    const copies = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      if (r === 0 && c === 0) continue;
+      const copy = C.translateEnt(s, c * edit.spacingX, r * edit.spacingY);
+      copy.id = C.uid(); copies.push(copy);
+    }
+    addEntities(copies, "Rectangular array: " + rows + " rows × " + cols + " columns.");
+  },
+  arrayPolar() {
+    const s = requireSelected(); if (!s) return;
+    const count = Math.max(2, Math.min(72, Math.round(edit.polarCount)));
+    const centre = C.entCenter(s, doc);
+    const aboutOrigin = Math.hypot(centre.x, centre.y) > 1;
+    const pivot = aboutOrigin ? { x: 0, y: 0 } : centre;
+    const copies = [];
+    for (let i = 1; i < count; i++) {
+      let copy;
+      if (aboutOrigin) copy = C.rotateEnt(s, pivot, (i * 360) / count);
+      else copy = C.rotateEnt(C.translateEnt(s, edit.spacingX, 0), pivot, (i * 360) / count);
+      copy.id = C.uid(); copies.push(copy);
+    }
+    addEntities(copies, aboutOrigin
+      ? "Polar array: " + count + " copies around the origin (0,0)."
+      : "Polar array: " + count + " copies at radius " + edit.spacingX + " mm.");
+  },
+  fillet() {
+    const s = requireSelected(); if (!s) return;
+    if (s.kind !== "rect") { notice("Fillet applies to rectangles/plates here — set Corner fillet R in Properties, or explode other shapes."); return; }
+    replaceSelected({ ...s, p: { ...s.p, fillet: Math.max(0, edit.fillet), chamfer: 0 } }, "Corner fillet R" + edit.fillet + " applied.");
+  },
+  chamfer() {
+    const s = requireSelected(); if (!s) return;
+    if (s.kind === "rect" || s.kind === "shaft")
+      replaceSelected({ ...s, p: { ...s.p, chamfer: Math.max(0, edit.chamfer), fillet: 0 } }, "Chamfer " + edit.chamfer + " mm applied.");
+    else notice("Chamfer applies to rectangles/plates and shafts here.");
+  },
+  explode() {
+    const s = requireSelected(); if (!s) return;
+    const parts = C.explodeEnt(s, doc);
+    if (!parts.length) { notice("Nothing to explode."); return; }
+    commitEntities([...doc.entities.filter((e) => e.id !== s.id), ...parts],
+      "Exploded into " + parts.length + " editable primitives.", parts[0] ? parts[0].id : null);
+  },
+  join() {
+    const s = requireSelected(); if (!s) return;
+    if (s.kind !== "line" && s.kind !== "polyline") { notice("Join works on lines and polylines."); return; }
+    const ends = [s.pts[0], s.pts[s.pts.length - 1]];
+    let best = null;
+    for (const other of doc.entities) {
+      if (other.id === s.id || (other.kind !== "line" && other.kind !== "polyline")) continue;
+      const otherEnds = [other.pts[0], other.pts[other.pts.length - 1]];
+      ends.forEach((end, ei) => otherEnds.forEach((oEnd, oi) => {
+        const d = C.dist(end, oEnd);
+        if (!best || d < best.d) best = { ent: other, d, atStart: ei === 0, otherAtStart: oi === 0 };
+      }));
+    }
+    if (!best) { notice("No other line/polyline to join with."); return; }
+    const aPts = best.atStart ? [...s.pts].reverse() : [...s.pts];
+    const bPts = best.otherAtStart ? [...best.ent.pts] : [...best.ent.pts].reverse();
+    const merged = C.makeEnt("polyline", aPts[0], {}, { closed: false },
+      [...aPts, ...bPts.slice(best.d < 0.01 ? 1 : 0)]);
+    merged.layerId = s.layerId;
+    commitEntities([...doc.entities.filter((e) => e.id !== s.id && e.id !== best.ent.id), merged],
+      "Joined into one polyline (gap was " + best.d.toFixed(2) + " mm).", merged.id);
+  },
+  delete() {
+    const s = requireSelected(); if (!s) return;
+    commitEntities(doc.entities.filter((e) => e.id !== s.id), C.KIND_LABEL[s.kind] + " deleted.", null);
+  },
+  duplicate() {
+    const s = requireSelected(); if (!s) return;
+    const copy = C.cloneEnt(s); copy.id = C.uid();
+    addEntities([C.translateEnt(copy, 10, 10)], "Duplicated (+10, +10 mm).");
+  },
+};
+
+// ---------------------------------------------------------------- fields
+function fieldHTML(label, value, attrs) {
+  return "<label>" + esc(label) + "<input inputmode=\"decimal\" aria-label=\"" + esc(label) + "\" value=\"" + esc(value) + "\" " + (attrs || "") + "></label>";
+}
+function paramFieldHTML(def, valueMm) {
+  const shown = def.unit === "mm" ? C.fmtNum(valueMm, doc.unit, Math.max(doc.decimals, 2))
+    : String(Math.round(valueMm * 1000) / 1000);
+  const suffix = def.unit === "mm" ? " (" + C.UNIT_LABEL[doc.unit] + ")" : "";
+  return fieldHTML(def.label + suffix, shown, "data-param=\"" + def.key + "\" data-unit=\"" + def.unit + "\"");
+}
+function readParam(input) {
+  const v = Number(String(input.value).replace(",", "."));
+  if (!Number.isFinite(v)) return null;
+  return input.dataset.unit === "mm" ? v / C.UNIT_FACTOR[doc.unit] : v;
+}
+function bindParamFields(root, onChange) {
+  root.querySelectorAll("[data-param]").forEach((input) => {
+    input.addEventListener("change", () => {
+      const v = readParam(input);
+      if (v === null) { notice("That is not a number — value unchanged."); renderParamStrip(); if (panel) renderSheet(); return; }
+      onChange(input.dataset.param, v);
+    });
+  });
+}
+
+// ---------------------------------------------------------------- param strip
+function renderParamStrip() {
+  const strip = $("paramStrip");
+  const defs = C.PARAM_DEFS[tool];
+  const show = !!defs || tool === "text" || tool === "dim-leader" || pending.length > 0;
+  strip.className = show ? "show" : "";
+  if (!show) { strip.innerHTML = ""; return; }
+  let html = "";
+  const label = C.KIND_LABEL[tool] || (DIM_TOOLS.find((t) => t[0] === tool) || [])[1] || tool;
+  html += "<div class=\"stripTitle\">" + esc(label) + "</div>";
+  if (tool === "text") {
+    html += "<label>Text<input id=\"stripText\" value=\"" + esc(textInput) + "\" style=\"width:170px\"></label>";
+  }
+  if (tool === "dim-leader") {
+    html += "<label>Note<input id=\"stripNote\" value=\"" + esc(dimNote) + "\" style=\"width:150px\"></label>";
+  }
+  if (tool.startsWith("dim-")) {
+    html += "<label>Tolerance (optional)<input id=\"stripTol\" value=\"" + esc(dimTol) + "\" placeholder=\"±0.1\" style=\"width:100px\"></label>";
+  }
+  if (defs) {
+    for (const def of defs) html += paramFieldHTML(def, toolParams[def.key] != null ? toolParams[def.key] : def.def);
+    html += fieldHTML("Centre X (" + C.UNIT_LABEL[doc.unit] + ")", "0", "id=\"exactX\"");
+    html += fieldHTML("Centre Y (" + C.UNIT_LABEL[doc.unit] + ")", "0", "id=\"exactY\"");
+    html += "<button class=\"primary\" id=\"placeExactBtn\">Place exact</button>";
+  }
+  if (pending.length) {
+    if (tool === "polyline" || tool === "spline" || tool === "dim-baseline" || tool === "dim-chain")
+      html += "<button class=\"primary\" id=\"finishBtn\">Finish</button>";
+    if (tool === "polyline") html += "<button id=\"closeBtn\">Close shape</button>";
+    html += "<button id=\"cancelPendingBtn\">Cancel (" + pending.length + " pt)</button>";
+  }
+  strip.innerHTML = html;
+  bindParamFields(strip, (key, v) => { toolParams[key] = v; notice(label + " " + key + " set — tap canvas or Place exact."); });
+  const st = $("stripText"); if (st) st.addEventListener("input", () => { textInput = st.value; });
+  const sn = $("stripNote"); if (sn) sn.addEventListener("input", () => { dimNote = sn.value; });
+  const stol = $("stripTol"); if (stol) stol.addEventListener("input", () => { dimTol = stol.value; });
+  const pe = $("placeExactBtn"); if (pe) pe.addEventListener("click", placeExact);
+  const fb = $("finishBtn"); if (fb) fb.addEventListener("click", () => finishPending(false));
+  const cb = $("closeBtn"); if (cb) cb.addEventListener("click", () => finishPending(true));
+  const xp = $("cancelPendingBtn");
+  if (xp) xp.addEventListener("click", () => { pending = []; renderParamStrip(); draw(); notice("Cancelled."); });
+}
+
+// ---------------------------------------------------------------- sheet
+function toolGridHTML(tools) {
+  return "<div class=\"toolgrid\">" + tools.map((t) =>
+    "<button data-tool=\"" + t[0] + "\" class=\"" + (tool === t[0] ? "on" : "") + "\">" +
+    "<span class=\"g\">" + t[2] + "</span>" + esc(t[1]) + "</button>").join("") + "</div>";
+}
+function bindToolGrid(root) {
+  root.querySelectorAll("[data-tool]").forEach((b) =>
+    b.addEventListener("click", () => { chooseTool(b.dataset.tool); closeSheet(); }));
+}
+function openSheet(name) {
+  panel = panel === name ? null : name;
+  renderSheet();
+  renderNav();
+  setTimeout(resize, 30);
+}
+function closeSheet() {
+  panel = null;
+  renderSheet(); renderNav();
+  setTimeout(resize, 30);
+}
+function renderNav() {
+  $("mainNav").innerHTML = NAV.map((n) =>
+    "<button data-nav=\"" + n[0] + "\" class=\"" + (panel === n[0] ? "on" : "") + "\">" +
+    "<span class=\"g\">" + n[2] + "</span>" + n[1] + "</button>").join("");
+  $("mainNav").querySelectorAll("[data-nav]").forEach((b) =>
+    b.addEventListener("click", () => openSheet(b.dataset.nav)));
+}
+function renderSheet() {
+  const sheet = $("sheet"), body = $("sheetBody");
+  if (!panel) { sheet.className = ""; body.innerHTML = ""; return; }
+  sheet.className = "show";
+  const titles = { draw: "Drawing tools", mech: "Mechanical parts", dim: "Dimensions & modify",
+    props: "Properties & edit", layers: "Layers", ai: "Drawing assistant", file: "File, projects & settings" };
+  $("sheetTitle").textContent = titles[panel] || "";
+  if (panel === "draw") {
+    body.innerHTML = toolGridHTML(DRAW_TOOLS) +
+      "<p class=\"small\">Exact sizes: pick a tool, type the dimensions in the bar under the canvas, then tap the canvas or <b>Place exact</b>. Values are in " +
+      C.UNIT_LABEL[doc.unit] + " (change units in File → Settings). Snap: grid " + settings.gridSpacing +
+      " mm" + (settings.snapObject ? " + object points" : "") + ".</p>";
+    bindToolGrid(body);
+  } else if (panel === "mech") {
+    body.innerHTML = toolGridHTML(MECH_TOOLS) +
+      "<p class=\"small\">Generators use real engineering values — gear pitch Ø = module × teeth, tip Ø = pitch + 2·module, root Ø = pitch − 2.5·module. " +
+      "After placing, open <b>Props</b> to change any value and the geometry updates. Shaft steps: in Props, type e.g. <b>40:20, 70:25, 40:20</b> (length:diameter per step).</p>";
+    bindToolGrid(body);
+  } else if (panel === "dim") {
+    body.innerHTML = toolGridHTML(DIM_TOOLS) +
+      "<div class=\"row\"><button id=\"autoDimBtn\" class=\"primary\">Add all necessary dimensions</button></div>" +
+      "<p class=\"small\">Dimension labels follow the drawing unit and decimals. Select a dimension in Props to edit its label, tolerance, text height or offset.</p>";
+    bindToolGrid(body);
+    $("autoDimBtn").addEventListener("click", () => {
+      const dims = C.autoDimensions(doc);
+      if (dims.length) { addEntities(dims, "Added " + dims.length + " dimensions."); closeSheet(); }
+      else notice("Nothing to dimension yet — draw a part first.");
+    });
+  } else if (panel === "props") renderProps(body);
+  else if (panel === "layers") renderLayers(body);
+  else if (panel === "ai") renderAssistant(body);
+  else if (panel === "file") renderFile(body);
+}
+
+function renderProps(body) {
+  const s = selected();
+  if (!s) {
+    const list = doc.entities.slice(-60).reverse().map((e) =>
+      "<div class=\"row\" style=\"margin:2px 0\"><button class=\"mini grow\" data-sel=\"" + e.id +
+      "\" style=\"text-align:left\">" + esc(C.describeEnt(e, doc)) + "</button></div>").join("");
+    body.innerHTML = "<p>No object selected. Tap one on the canvas (Select tool), or pick from the list:</p>" +
+      (list || "<p class=\"small\">The drawing is empty — use Draw, Mech or the Assistant.</p>");
+    body.querySelectorAll("[data-sel]").forEach((b) => b.addEventListener("click", () => {
+      selectedId = b.dataset.sel; renderSheet(); draw();
+      const e = selected(); if (e) notice(C.describeEnt(e, doc));
+    }));
+    return;
+  }
+  const defs = C.PARAM_DEFS[s.kind] || [];
+  const a = s.pts[0] || { x: 0, y: 0 };
+  let html = "<div class=\"kv\">" + esc(C.describeEnt(s, doc)) + "</div>";
+  if (s.kind === "gear") {
+    const g = C.gearData(s.p.module || 2, s.p.teeth || 24, s.p.pressure || 20);
+    html += "<div class=\"kv\">Pitch Ø" + g.pitchDia.toFixed(2) + " · Tip Ø" + g.tipDia.toFixed(2) +
+      " · Root Ø" + g.rootDia.toFixed(2) + " · Base Ø" + (g.baseR * 2).toFixed(2) + " mm</div>";
+  }
+  html += "<h3>Exact dimensions (" + C.UNIT_LABEL[doc.unit] + ")</h3><div class=\"fields\">";
+  for (const def of defs) html += paramFieldHTML(def, s.p[def.key] != null ? s.p[def.key] : def.def);
+  if (s.kind === "circle") html += fieldHTML("Diameter (" + C.UNIT_LABEL[doc.unit] + ")",
+    C.fmtNum((s.p.r || 0) * 2, doc.unit, Math.max(doc.decimals, 2)), "id=\"propDia\"");
+  if (s.kind === "dimension") {
+    html += fieldHTML("Value (" + C.UNIT_LABEL[doc.unit] + ")",
+      C.fmtNum(s.p.value || C.dimensionValue(s), doc.unit, Math.max(doc.decimals, 2)), "id=\"propDimValue\"");
+    html += fieldHTML("Line offset (" + C.UNIT_LABEL[doc.unit] + ")",
+      C.fmtNum(s.p.offset || 0, doc.unit, Math.max(doc.decimals, 2)), "id=\"propDimOffset\"");
+  }
+  html += fieldHTML("Position X (" + C.UNIT_LABEL[doc.unit] + ")",
+    C.fmtNum(a.x, doc.unit, Math.max(doc.decimals, 2)), "id=\"propX\"");
+  html += fieldHTML("Position Y (" + C.UNIT_LABEL[doc.unit] + ")",
+    C.fmtNum(a.y, doc.unit, Math.max(doc.decimals, 2)), "id=\"propY\"");
+  html += "</div>";
+  if (s.kind === "text" || (s.kind === "dimension" && s.extra.dimType === "leader"))
+    html += "<div class=\"row\"><label class=\"grow\">Text<input id=\"propText\" value=\"" + esc(s.text || "") + "\"></label></div>";
+  if (s.kind === "dimension") {
+    html += "<div class=\"fields\">" +
+      fieldHTML("Label override (blank = auto)", String(s.extra.label || ""), "id=\"propLabel\"") +
+      fieldHTML("Tolerance", String(s.extra.tol || ""), "id=\"propTol\" placeholder=\"±0.1\"") + "</div>";
+  }
+  if (s.kind === "shaft") {
+    html += "<div class=\"fields\">" +
+      fieldHTML("Steps length:diameter, …", String(s.extra.steps || ""), "id=\"propSteps\" placeholder=\"40:20, 70:25, 40:20\"") +
+      fieldHTML("Grooves at mm, …", String(s.extra.grooves || ""), "id=\"propGrooves\" placeholder=\"30, 120\"") + "</div>" +
+      "<p class=\"small\">Steps replace the single diameter; total length follows the steps. Clear the field to go back to one diameter.</p>";
+  }
+  html += "<h3>Appearance</h3><div class=\"fields\">" +
+    "<label>Layer<select id=\"propLayer\">" +
+    doc.layers.map((l) => "<option value=\"" + l.id + "\"" + (l.id === s.layerId ? " selected" : "") + ">" + esc(l.name) + "</option>").join("") +
+    "</select></label>" +
+    "<label>Colour<input type=\"color\" id=\"propColor\" value=\"" + esc(s.color || (layerOf(s) ? layerOf(s).color : "#22d3ee")) + "\"></label>" +
+    fieldHTML("Line width (mm, blank = layer)", s.width != null ? s.width : "", "id=\"propWidth\"") +
+    "</div><div class=\"row\"><button class=\"mini\" id=\"propByLayer\">Colour by layer</button>" +
+    (s.kind === "circle" || s.kind === "hole"
+      ? "<button class=\"mini\" id=\"propCenterMark\">Center mark: " + (s.extra.centerMark ? "on" : "off") + "</button>" : "") +
+    "</div>";
+  html += "<h3>Edit operations</h3><div class=\"fields\">" +
+    fieldHTML("Move/copy ΔX (mm)", edit.dx, "data-edit=\"dx\"") +
+    fieldHTML("Move/copy ΔY (mm)", edit.dy, "data-edit=\"dy\"") +
+    fieldHTML("Rotate °", edit.angle, "data-edit=\"angle\"") +
+    fieldHTML("Scale ×", edit.scale, "data-edit=\"scale\"") +
+    fieldHTML("Stretch X ×", edit.stretch, "data-edit=\"stretch\"") +
+    fieldHTML("Offset (mm)", edit.offset, "data-edit=\"offset\"") +
+    fieldHTML("Fillet R (mm)", edit.fillet, "data-edit=\"fillet\"") +
+    fieldHTML("Chamfer (mm)", edit.chamfer, "data-edit=\"chamfer\"") +
+    fieldHTML("Array rows", edit.rows, "data-edit=\"rows\"") +
+    fieldHTML("Array cols", edit.cols, "data-edit=\"cols\"") +
+    fieldHTML("Array spacing X (mm)", edit.spacingX, "data-edit=\"spacingX\"") +
+    fieldHTML("Array spacing Y (mm)", edit.spacingY, "data-edit=\"spacingY\"") +
+    fieldHTML("Polar array count", edit.polarCount, "data-edit=\"polarCount\"") +
+    "</div><div class=\"toolgrid\" style=\"margin-top:10px\">" +
+    [["move", "Move", "✥"], ["copy", "Copy", "⧉"], ["rotate", "Rotate", "⟳"],
+     ["mirrorH", "Mirror ↕", "⇅"], ["mirrorV", "Mirror ↔", "⇄"], ["scale", "Scale", "⤢"],
+     ["stretch", "Stretch", "↔"], ["offset", "Offset", "◎"], ["arrayRect", "Array ▦", "▦"],
+     ["arrayPolar", "Polar array", "✿"], ["fillet", "Fillet", "◜"], ["chamfer", "Chamfer", "◣"],
+     ["explode", "Explode", "✳"], ["join", "Join", "⌒"], ["duplicate", "Duplicate", "＋"],
+     ["delete", "Delete", "🗑"]]
+      .map((o) => "<button data-op=\"" + o[0] + "\"><span class=\"g\">" + o[2] + "</span>" + o[1] + "</button>").join("") +
+    "</div>";
+  body.innerHTML = html;
+  bindParamFields(body, (key, v) => updateSelectedParam(key, v));
+  body.querySelectorAll("[data-edit]").forEach((input) =>
+    input.addEventListener("change", () => {
+      const v = Number(String(input.value).replace(",", "."));
+      if (Number.isFinite(v)) edit[input.dataset.edit] = v;
+    }));
+  body.querySelectorAll("[data-op]").forEach((b) =>
+    b.addEventListener("click", () => editOps[b.dataset.op]()));
+  const dia = $("propDia");
+  if (dia) dia.addEventListener("change", () => {
+    const v = C.parseUnit(dia.value, doc.unit);
+    if (v && v > 0) updateSelectedParam("r", v / 2);
+  });
+  const dv = $("propDimValue");
+  if (dv) dv.addEventListener("change", () => {
+    const v = C.parseUnit(dv.value, doc.unit);
+    if (v !== null) updateSelectedParam("value", v);
+  });
+  const doff = $("propDimOffset");
+  if (doff) doff.addEventListener("change", () => {
+    const v = C.parseUnit(doff.value, doc.unit);
+    if (v !== null) updateSelectedParam("offset", v);
+  });
+  const moveTo = () => {
+    const nx = C.parseUnit($("propX").value, doc.unit);
+    const ny = C.parseUnit($("propY").value, doc.unit);
+    const cur = selected(); if (!cur || nx === null || ny === null) return;
+    const p0 = cur.pts[0] || { x: 0, y: 0 };
+    replaceSelected(C.translateEnt(cur, nx - p0.x, ny - p0.y),
+      "Moved to (" + nx.toFixed(2) + ", " + ny.toFixed(2) + ") mm.");
+  };
+  $("propX").addEventListener("change", moveTo);
+  $("propY").addEventListener("change", moveTo);
+  const pt = $("propText");
+  if (pt) pt.addEventListener("change", () => {
+    const cur = selected(); if (cur) replaceSelected({ ...cur, text: pt.value }, "Text updated.");
+  });
+  const pl = $("propLabel");
+  if (pl) pl.addEventListener("change", () => {
+    const cur = selected();
+    if (cur) replaceSelected({ ...cur, extra: { ...cur.extra, label: pl.value } }, "Dimension label updated.");
+  });
+  const ptol = $("propTol");
+  if (ptol) ptol.addEventListener("change", () => {
+    const cur = selected();
+    if (cur) replaceSelected({ ...cur, extra: { ...cur.extra, tol: ptol.value } }, "Tolerance updated.");
+  });
+  const ps = $("propSteps");
+  if (ps) ps.addEventListener("change", () => {
+    const cur = selected(); if (!cur) return;
+    const next = { ...cur, extra: { ...cur.extra, steps: ps.value.trim() } };
+    const steps = C.parseSteps(next);
+    next.p = { ...next.p, length: steps.reduce((sum, st) => sum + st.len, 0), dia: steps[0].dia };
+    replaceSelected(next, "Shaft steps updated: " + steps.map((st) => st.len + "×Ø" + st.dia).join(", ") + ".");
+  });
+  const pg = $("propGrooves");
+  if (pg) pg.addEventListener("change", () => {
+    const cur = selected();
+    if (cur) replaceSelected({ ...cur, extra: { ...cur.extra, grooves: pg.value.trim() } }, "Grooves updated.");
+  });
+  $("propLayer").addEventListener("change", (e) => {
+    const cur = selected();
+    if (cur) replaceSelected({ ...cur, layerId: e.target.value }, "Moved to layer.");
+  });
+  $("propColor").addEventListener("change", (e) => {
+    const cur = selected();
+    if (cur) replaceSelected({ ...cur, color: e.target.value }, "Colour updated.");
+  });
+  $("propByLayer").addEventListener("click", () => {
+    const cur = selected();
+    if (cur) replaceSelected({ ...cur, color: null }, "Colour follows the layer now.");
+  });
+  $("propWidth").addEventListener("change", (e) => {
+    const cur = selected(); if (!cur) return;
+    const v = Number(e.target.value);
+    replaceSelected({ ...cur, width: e.target.value.trim() === "" || !Number.isFinite(v) ? null : v }, "Line width updated.");
+  });
+  const cm = $("propCenterMark");
+  if (cm) cm.addEventListener("click", () => {
+    const cur = selected();
+    if (cur) replaceSelected({ ...cur, extra: { ...cur.extra, centerMark: cur.extra.centerMark !== true } }, "Center mark toggled.");
+  });
+}
+function updateSelectedParam(key, value) {
+  const s = selected(); if (!s) return;
+  if (layerLocked(s)) { notice("That layer is locked — unlock it in Layers first."); renderSheet(); return; }
+  const next = { ...s, p: { ...s.p, [key]: value } };
+  if (s.kind === "line" && s.pts[0]) {
+    const a = s.pts[0];
+    const length = key === "length" ? value : (s.p.length != null ? s.p.length : C.dist(a, s.pts[1] || a));
+    const angle = ((key === "angle" ? value : s.p.angle || 0) * Math.PI) / 180;
+    next.pts = [a, { x: a.x + length * Math.cos(angle), y: a.y + length * Math.sin(angle) }];
+  }
+  replaceSelected(next, C.KIND_LABEL[s.kind] + " updated — geometry follows the dimension.");
+}
+
+function renderLayers(body) {
+  let html = "<p class=\"small\">Tap a layer name to make it the active layer for new objects (dimensions, centerlines and text always use their own layers).</p>";
+  for (const l of doc.layers) {
+    const count = doc.entities.filter((e) => e.layerId === l.id).length;
+    html += "<div class=\"layerRow\">" +
+      "<button class=\"mini " + (activeLayerId === l.id ? "on" : "") + "\" data-active=\"" + l.id + "\" title=\"Make active\">●</button>" +
+      "<input class=\"lname\" data-lname=\"" + l.id + "\" value=\"" + esc(l.name) + "\" aria-label=\"Layer name\">" +
+      "<span class=\"small\">" + count + "</span>" +
+      "<input type=\"color\" data-lcolor=\"" + l.id + "\" value=\"" + esc(l.color) + "\" aria-label=\"Layer colour\">" +
+      "<input class=\"lwidth\" inputmode=\"decimal\" data-lwidth=\"" + l.id + "\" value=\"" + l.width + "\" aria-label=\"Line width mm\">" +
+      "<select data-ltype=\"" + l.id + "\">" +
+      ["solid", "dashed", "hidden", "center"].map((t) =>
+        "<option value=\"" + t + "\"" + (l.lineType === t ? " selected" : "") + ">" + t + "</option>").join("") +
+      "</select>" +
+      "<button class=\"mini\" data-lvis=\"" + l.id + "\">" + (l.visible ? "👁 Show" : "🚫 Hidden") + "</button>" +
+      "<button class=\"mini\" data-llock=\"" + l.id + "\">" + (l.locked ? "🔒 Locked" : "🔓 Lock") + "</button>" +
+      "<button class=\"mini danger\" data-ldel=\"" + l.id + "\">Delete</button>" +
+      "</div>";
+  }
+  html += "<div class=\"row\"><button id=\"addLayerBtn\" class=\"primary\">＋ New layer</button></div>";
+  body.innerHTML = html;
+  const updateLayer = (id, patch, msg) => {
+    commit({ ...doc, layers: doc.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)) }, msg, selectedId);
+  };
+  body.querySelectorAll("[data-active]").forEach((b) => b.addEventListener("click", () => {
+    activeLayerId = b.dataset.active;
+    const l = doc.layers.find((x) => x.id === activeLayerId);
+    notice("Active layer: " + (l ? l.name : "") + " — new objects go here.");
+    renderSheet();
+  }));
+  body.querySelectorAll("[data-lname]").forEach((i) => i.addEventListener("change", () =>
+    updateLayer(i.dataset.lname, { name: i.value.trim() || "Layer" }, "Layer renamed.")));
+  body.querySelectorAll("[data-lcolor]").forEach((i) => i.addEventListener("change", () =>
+    updateLayer(i.dataset.lcolor, { color: i.value }, "Layer colour updated.")));
+  body.querySelectorAll("[data-lwidth]").forEach((i) => i.addEventListener("change", () => {
+    const v = Number(i.value);
+    if (Number.isFinite(v) && v > 0) updateLayer(i.dataset.lwidth, { width: v }, "Layer line width updated.");
+  }));
+  body.querySelectorAll("[data-ltype]").forEach((i) => i.addEventListener("change", () =>
+    updateLayer(i.dataset.ltype, { lineType: i.value }, "Line type updated.")));
+  body.querySelectorAll("[data-lvis]").forEach((i) => i.addEventListener("click", () => {
+    const l = doc.layers.find((x) => x.id === i.dataset.lvis);
+    if (l) updateLayer(l.id, { visible: !l.visible }, l.name + (l.visible ? " hidden." : " shown."));
+  }));
+  body.querySelectorAll("[data-llock]").forEach((i) => i.addEventListener("click", () => {
+    const l = doc.layers.find((x) => x.id === i.dataset.llock);
+    if (l) updateLayer(l.id, { locked: !l.locked }, l.name + (l.locked ? " unlocked." : " locked."));
+  }));
+  body.querySelectorAll("[data-ldel]").forEach((i) => i.addEventListener("click", () => {
+    if (doc.layers.length <= 1) { notice("A drawing needs at least one layer."); return; }
+    const id = i.dataset.ldel;
+    const rest = doc.layers.filter((l) => l.id !== id);
+    const fallback = rest[0].id;
+    commit({ ...doc, layers: rest,
+      entities: doc.entities.map((e) => (e.layerId === id ? { ...e, layerId: fallback } : e)) },
+      "Layer deleted; its objects moved to " + rest[0].name + ".", selectedId);
+    if (activeLayerId === id) activeLayerId = fallback;
+  }));
+  $("addLayerBtn").addEventListener("click", () => {
+    const layer = { id: C.uid(), name: "Layer " + (doc.layers.length + 1), color: "#a3e635",
+      width: 0.4, lineType: "solid", visible: true, locked: false };
+    activeLayerId = layer.id;
+    commit({ ...doc, layers: [...doc.layers, layer] }, "Layer created and made active.", selectedId);
+  });
+}
+
+// ---------------------------------------------------------------- assistant
+const AI_EXAMPLES = [
+  "Draw a shaft 150 mm long with a diameter of 25 mm.",
+  "Create a rectangular steel plate 100 mm by 60 mm.",
+  "Create four holes of 10 mm diameter at the four corners.",
+  "Draw a gear with 24 teeth and a module of 2 mm.",
+  "Add all necessary dimensions.",
+  "Draw a flange 120 mm diameter with 6 holes",
+  "Bearing outer 52 inner 25",
+  "Circle diameter 50 at x 20 y 10",
+];
+function renderAssistant(body) {
+  body.innerHTML =
+    "<p>Type a drawing instruction. It runs on this device (no internet needed) and creates real editable geometry.</p>" +
+    "<div class=\"row\"><input id=\"aiInput\" class=\"grow\" placeholder=\"e.g. Draw a gear with 24 teeth and a module of 2 mm\" enterkeyhint=\"send\">" +
+    "<button id=\"aiRun\" class=\"primary\">Draw it</button></div>" +
+    "<div class=\"row\">" + AI_EXAMPLES.map((x) =>
+      "<button class=\"chip\" data-ai=\"" + esc(x) + "\">" + esc(x) + "</button>").join("") + "</div>" +
+    (aiLog.length ? "<div class=\"log\">" + aiLog.map((l) => "<div>" + esc(l) + "</div>").join("") + "</div>" : "") +
+    "<p class=\"small\">Understands: shaft, plate/rectangle, holes (incl. four corners), gear, flange, bearing, pulley, bracket, spring, coupling, bolt, nut, thread, slot, keyway, circle, ellipse, polygon/hexagon, line, text and “add all necessary dimensions”. Units mm/cm/m/in/ft and positions like “at x 50 y 30” work too.</p>";
+  const run = () => { const v = $("aiInput").value; if (v.trim()) runAssistant(v); };
+  $("aiRun").addEventListener("click", run);
+  $("aiInput").addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+  body.querySelectorAll("[data-ai]").forEach((b) =>
+    b.addEventListener("click", () => runAssistant(b.dataset.ai)));
+}
+function runAssistant(raw) {
+  const command = String(raw || "").trim();
+  if (!command) return;
+  aiLog = [...aiLog.slice(-8), "You: " + command];
+  const lower = command.toLowerCase();
+  // a few extra local commands the core parser does not cover
+  if (lower.includes("ellipse")) {
+    const nums = (lower.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+    const rx = nums[0] ? nums[0] / 2 : 40, ry = nums[1] ? nums[1] / 2 : 25;
+    const ent = withLayer(C.makeEnt("ellipse", { x: 0, y: 0 }, { rx, ry }));
+    addEntities([ent], "Ellipse drawn: " + rx * 2 + " × " + ry * 2 + " mm.");
+    aiLog.push("SmartCAD: Ellipse " + rx * 2 + " × " + ry * 2 + " mm drawn.");
+    closeSheet(); fitSoon(); return;
+  }
+  if (lower === "clear" || lower.includes("clear drawing") || lower.includes("delete everything")) {
+    commitEntities([], "Drawing cleared (Undo brings it back).", null);
+    aiLog.push("SmartCAD: Drawing cleared. Undo restores it.");
+    closeSheet(); return;
+  }
+  const local = C.parseCommand(command, doc);
+  if (!local) {
+    const msg = "I could not turn that into geometry. Try “Draw a shaft 150 mm long with a diameter of 25 mm” or “Draw a flange 120 mm diameter with 6 holes”.";
+    aiLog.push("SmartCAD: " + msg);
+    notice(msg);
+    if (panel === "ai") renderSheet();
+    return;
+  }
+  if (local.dimensionAll) {
+    const dims = C.autoDimensions(doc);
+    if (dims.length) {
+      addEntities(dims, local.message);
+      aiLog.push("SmartCAD: " + local.message + " (" + dims.length + " dimensions)");
+    } else {
+      notice("Nothing to dimension yet — draw a part first.");
+      aiLog.push("SmartCAD: Nothing to dimension yet — draw a part first.");
+    }
+  } else {
+    const ents = local.entities.map((e) => withLayer(e));
+    addEntities(ents, local.message);
+    aiLog.push("SmartCAD: " + local.message);
+  }
+  closeSheet();
+  fitSoon();
+}
+
+// ---------------------------------------------------------------- projects / file
+function loadProjects() {
+  try {
+    const arr = JSON.parse(store.get(PROJECTS_KEY) || "[]");
+    return Array.isArray(arr) ? arr : [];
+  } catch { return []; }
+}
+function saveProjects(list) { return store.set(PROJECTS_KEY, JSON.stringify(list)); }
+function saveProject(asNew, nameOverride) {
+  const name = (nameOverride || doc.name || "Untitled drawing").trim() || "Untitled drawing";
+  doc = { ...doc, name };
+  const list = loadProjects();
+  const thumb = renderThumbnail(doc);
+  const now = new Date().toISOString();
+  let id = asNew ? null : projectId;
+  const idx = id ? list.findIndex((p) => p.id === id) : -1;
+  if (idx >= 0) {
+    list[idx] = { ...list[idx], name, data: C.serializeDoc(doc), thumb, updated: now };
+  } else {
+    id = C.uid();
+    list.unshift({ id, name, data: C.serializeDoc(doc), thumb, updated: now });
+  }
+  projectId = id;
+  const ok = saveProjects(list);
+  scheduleAutosave();
+  notice(ok ? "Saved “" + name + "” on this device." :
+    "Local storage is unavailable or full — download the .SCM file below to keep this drawing.");
+  if (panel === "file") renderSheet();
+  draw();
+}
+let confirmDeleteProjectId = null;
+function renderFile(body) {
+  const projects = loadProjects();
+  let html = "<h3>Project</h3><div class=\"row\">" +
+    "<button id=\"newBtn\">New drawing</button>" +
+    "<button id=\"saveBtn\" class=\"primary\">Save</button>" +
+    "<button id=\"saveAsBtn\">Save as copy</button></div>" +
+    "<p class=\"small\">Autosave keeps your current drawing on this device" +
+    (store.ok ? "." : " — but local storage is unavailable here, so download a .SCM file to keep work.") +
+    " Rename the drawing in the name box at the top, then Save.</p>";
+  html += "<h3>Saved on this device (" + projects.length + ")</h3>";
+  if (!projects.length) html += "<p class=\"small\">No saved projects yet. Draw something and tap Save.</p>";
+  for (const p of projects) {
+    const when = p.updated ? new Date(p.updated).toLocaleString() : "";
+    html += "<div class=\"proj\">" +
+      (p.thumb ? "<img alt=\"\" src=\"" + p.thumb + "\">" : "<img alt=\"\">") +
+      "<div class=\"meta\"><b>" + esc(p.name) + (p.id === projectId ? " · open" : "") + "</b>" +
+      "<span class=\"small\">" + esc(when) + "</span>" +
+      "<div class=\"row\" style=\"margin:4px 0 0\">" +
+      "<button class=\"mini\" data-open=\"" + p.id + "\">Open</button>" +
+      "<button class=\"mini\" data-dup=\"" + p.id + "\">Duplicate</button>" +
+      "<button class=\"mini\" data-ren=\"" + p.id + "\">Rename</button>" +
+      "<button class=\"mini danger\" data-del=\"" + p.id + "\">" +
+      (confirmDeleteProjectId === p.id ? "Tap again to delete" : "Delete") + "</button>" +
+      "</div></div></div>";
+  }
+  html += "<h3>Export drawing</h3><div class=\"toolgrid\">" +
+    [["dxf", "DXF", "CAD exchange"], ["svg", "SVG", "vector"], ["pdf", "PDF", "print"],
+     ["png", "PNG", "image"], ["scm", ".SCM", "project file"]]
+      .map((f) => "<button data-export=\"" + f[0] + "\"><span class=\"g\">⬇</span>" + f[1] +
+        "<span class=\"small\">" + f[2] + "</span></button>").join("") + "</div>" +
+    "<p class=\"small\">DXF/SVG/PDF keep true millimetre scale, layers and line types. .SCM is the editable SmartCAD project — the reliable way to move a drawing between devices.</p>";
+  html += "<h3>Import</h3><div class=\"row\"><button id=\"importBtn\" class=\"primary\">Open DXF / SVG / .SCM / PNG / JPG…</button></div>" +
+    "<p class=\"small\">DXF and SVG come back as editable objects. PNG/JPG import as a scaled reference image you can trace over (resize in Props).</p>";
+  html += "<h3>Settings</h3><div class=\"fields\">" +
+    "<label>Units<select id=\"setUnit\">" +
+    ["mm", "cm", "m", "in", "ft"].map((u) =>
+      "<option value=\"" + u + "\"" + (doc.unit === u ? " selected" : "") + ">" + u + "</option>").join("") +
+    "</select></label>" +
+    "<label>Decimal places<select id=\"setDecimals\">" +
+    [0, 1, 2, 3, 4].map((d) =>
+      "<option value=\"" + d + "\"" + (doc.decimals === d ? " selected" : "") + ">" + d + "</option>").join("") +
+    "</select></label>" +
+    "<label>Grid / snap spacing (mm)<select id=\"setGrid\">" +
+    [1, 2, 5, 10, 25].map((g) =>
+      "<option value=\"" + g + "\"" + (settings.gridSpacing === g ? " selected" : "") + ">" + g + " mm</option>").join("") +
+    "</select></label></div>" +
+    "<div class=\"row\">" +
+    "<label style=\"flex-direction:row;align-items:center;gap:7px\"><input type=\"checkbox\" id=\"setSnapGrid\"" + (settings.snapGrid ? " checked" : "") + "> Snap to grid</label>" +
+    "<label style=\"flex-direction:row;align-items:center;gap:7px\"><input type=\"checkbox\" id=\"setSnapObject\"" + (settings.snapObject ? " checked" : "") + "> Object snap</label>" +
+    "<label style=\"flex-direction:row;align-items:center;gap:7px\"><input type=\"checkbox\" id=\"setShowGrid\"" + (settings.showGrid ? " checked" : "") + "> Show grid</label>" +
+    "</div>";
+  html += "<h3>About this file</h3>" +
+    "<p><b>SmartCAD Mechanical — downloadable edition.</b> This is one single HTML app file: keep it on your phone, " +
+    "open it in the browser, and it works fully offline with no account and no internet. It is <b>not</b> an APK/AAB and " +
+    "not a Play Store build — a browser app file like this cannot be installed from the Play Store.</p>" +
+    "<p class=\"small\">Drawings autosave in this browser's local storage when available. Browser storage can be cleared, " +
+    "so for anything important use <b>Export → .SCM</b> and keep that file; import it again any time to continue editing. " +
+    "The drawing assistant runs entirely on-device from built-in commands.</p>" +
+    "<p class=\"small\">Shortcuts (keyboard): Ctrl+Z undo · Ctrl+Y redo · Ctrl+S save · Delete removes selection · " +
+    "Enter finishes polyline/dimensions · Esc cancels · arrow keys nudge the selection by the snap spacing.</p>";
+  body.innerHTML = html;
+  $("newBtn").addEventListener("click", () => {
+    commit(C.emptyDoc("Untitled drawing"),
+      "New blank drawing. The previous one is still in Undo" + (projectId ? " and in your saved projects." : "."), null);
+    projectId = null; pending = [];
+    view = { cx: 0, cy: 0, scale: Math.max(1.2, Math.min(size.w, size.h) / 220) };
+    closeSheet();
+  });
+  $("saveBtn").addEventListener("click", () => saveProject(false));
+  $("saveAsBtn").addEventListener("click", () => saveProject(true, doc.name + " copy"));
+  body.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => {
+    const p = loadProjects().find((x) => x.id === b.dataset.open);
+    if (!p) { notice("That project no longer exists."); return; }
+    const loaded = C.parseDoc(p.data);
+    if (!loaded) { notice("That project is damaged and cannot be opened."); return; }
+    commit(loaded, "Opened “" + p.name + "”.", null);
+    projectId = p.id; pending = [];
+    closeSheet(); fitSoon();
+  }));
+  body.querySelectorAll("[data-dup]").forEach((b) => b.addEventListener("click", () => {
+    const list = loadProjects();
+    const p = list.find((x) => x.id === b.dataset.dup);
+    if (!p) return;
+    list.unshift({ ...p, id: C.uid(), name: p.name + " copy", updated: new Date().toISOString() });
+    saveProjects(list);
+    notice("Duplicated as “" + p.name + " copy”.");
+    renderSheet();
+  }));
+  body.querySelectorAll("[data-ren]").forEach((b) => b.addEventListener("click", () => {
+    const list = loadProjects();
+    const p = list.find((x) => x.id === b.dataset.ren);
+    if (!p) return;
+    const input = $("projName");
+    if (projectId === p.id) {
+      input.focus(); input.select();
+      notice("Type the new name at the top, then tap Save.");
+      closeSheet();
+    } else {
+      p.name = p.name + " (renamed)";
+      saveProjects(list);
+      notice("Renamed to “" + p.name + "”. Open it and use the name box for a custom name.");
+      renderSheet();
+    }
+  }));
+  body.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
+    const id = b.dataset.del;
+    if (confirmDeleteProjectId !== id) {
+      confirmDeleteProjectId = id; renderSheet();
+      notice("Tap Delete again to permanently remove that project.");
+      return;
+    }
+    confirmDeleteProjectId = null;
+    saveProjects(loadProjects().filter((x) => x.id !== id));
+    if (projectId === id) projectId = null;
+    notice("Project deleted.");
+    renderSheet();
+  }));
+  body.querySelectorAll("[data-export]").forEach((b) =>
+    b.addEventListener("click", () => exportDrawing(b.dataset.export)));
+  $("importBtn").addEventListener("click", () => $("fileInput").click());
+  $("setUnit").addEventListener("change", (e) => {
+    commit({ ...doc, unit: e.target.value }, "Units: " + e.target.value + ". Geometry stays in millimetres internally.", selectedId);
+  });
+  $("setDecimals").addEventListener("change", (e) => {
+    commit({ ...doc, decimals: Number(e.target.value) }, "Decimal places: " + e.target.value + ".", selectedId);
+  });
+  $("setGrid").addEventListener("change", (e) => {
+    settings.gridSpacing = Number(e.target.value); saveSettings(); draw();
+    notice("Grid/snap spacing: " + settings.gridSpacing + " mm.");
+  });
+  $("setSnapGrid").addEventListener("change", (e) => { settings.snapGrid = e.target.checked; saveSettings(); draw(); });
+  $("setSnapObject").addEventListener("change", (e) => { settings.snapObject = e.target.checked; saveSettings(); draw(); });
+  $("setShowGrid").addEventListener("change", (e) => { settings.showGrid = e.target.checked; saveSettings(); draw(); });
+}
+function exportDrawing(format) {
+  if (!doc.entities.length && format !== "scm") {
+    notice("The drawing is empty — add something first, then export.");
+    return;
+  }
+  if (format === "png") {
+    const canvas2 = document.createElement("canvas");
+    canvas2.width = 1800; canvas2.height = 1273;
+    const ctx = canvas2.getContext("2d");
+    if (!ctx) return;
+    drawDoc(ctx, doc, fitView(doc, canvas2.width, canvas2.height), canvas2.width, canvas2.height, { showGrid: false });
+    canvas2.toBlob((blob) => {
+      if (blob) {
+        C.download((doc.name.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "drawing") + ".png", blob);
+        notice("PNG exported (1800 × 1273).");
+      }
+    }, "image/png");
+    return;
+  }
+  C.exportFile(doc, format);
+  notice(format.toUpperCase() + " exported — check your downloads.");
+}
+function loadImageEl(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+async function downscaleImage(file, maxDim) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImageEl(url);
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+    if (scale >= 1 && file.size < 700000) {
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+    const c2 = document.createElement("canvas");
+    c2.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    c2.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    c2.getContext("2d").drawImage(img, 0, 0, c2.width, c2.height);
+    return c2.toDataURL("image/jpeg", 0.82);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+async function handleImportFile(file) {
+  const name = file.name.toLowerCase();
+  try {
+    if (name.endsWith(".png") || name.endsWith(".jpg") || name.endsWith(".jpeg")) {
+      const src = await downscaleImage(file, 900);
+      const img = await loadImageEl(src);
+      const wMm = 120;
+      const hMm = Math.max(10, (wMm * img.naturalHeight) / Math.max(1, img.naturalWidth));
+      const ent = C.makeEnt("image", { x: -wMm / 2, y: -hMm / 2 }, { w: wMm, h: hMm }, { src });
+      addEntities([ent], "Reference image imported at " + wMm + " × " + hMm.toFixed(0) +
+        " mm — resize it in Props to match your scale, then trace over it.");
+      closeSheet(); fitSoon();
+      return;
+    }
+    const text = await file.text();
+    let imported = null;
+    if (name.endsWith(".dxf")) imported = C.parseDXF(text);
+    else if (name.endsWith(".svg")) imported = C.parseSVG(text);
+    else if (name.endsWith(".scm") || name.endsWith(".json")) imported = C.parseSCM(text);
+    if (!imported || !imported.entities.length) {
+      notice("Could not read any geometry from that file. Supported: DXF, SVG, .SCM, PNG, JPG.");
+      return;
+    }
+    imported.name = file.name.replace(/\.[^.]+$/, "") || imported.name;
+    commit(imported, "Imported " + imported.entities.length + " editable objects from " + file.name + ".", null);
+    projectId = null; pending = [];
+    closeSheet(); fitSoon();
+  } catch {
+    notice("Import failed — the file may be damaged or in an unsupported variant.");
+  }
+}
+
+// ---------------------------------------------------------------- init
+function seedSample() {
+  doc = C.emptyDoc("Sample plate");
+  const plate = C.parseCommand("Create a rectangular steel plate 100 mm by 60 mm.", doc);
+  if (plate) doc.entities.push(...plate.entities);
+  const holes = C.parseCommand("Create four holes of 10 mm diameter at the four corners.", doc);
+  if (holes) doc.entities.push(...holes.entities);
+  doc.entities.push(...C.autoDimensions(doc));
+}
+function init() {
+  let restored = false;
+  try {
+    const raw = store.get(DRAFT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const loaded = parsed && parsed.data ? C.parseDoc(parsed.data) : null;
+      if (loaded) { doc = loaded; projectId = parsed.projectId || null; restored = true; }
+    }
+  } catch { /* fall through to sample */ }
+  if (!restored) seedSample();
+  renderNav();
+  resize();
+  fit();
+  $("projName").value = doc.name;
+  $("entCount").textContent = doc.entities.length + " objects";
+  $("saveState").textContent = store.ok ? "✓ autosave on" : "⚠ no local storage";
+  notice(restored
+    ? "Welcome back — your last drawing was restored. " + TOOL_HINT.select
+    : "Sample plate loaded. Try Assistant → “Draw a gear with 24 teeth and a module of 2 mm”, or File → New drawing.");
+  syncUndoBtns();
+  renderParamStrip();
+  draw();
+}
+$("undoBtn").addEventListener("click", undo);
+$("redoBtn").addEventListener("click", redo);
+$("zoomIn").addEventListener("click", () => zoomBy(1.25));
+$("zoomOut").addEventListener("click", () => zoomBy(1 / 1.25));
+$("fitBtn").addEventListener("click", fit);
+$("sheetClose").addEventListener("click", closeSheet);
+$("projName").addEventListener("change", (e) => {
+  doc = { ...doc, name: e.target.value.trim() || "Untitled drawing" };
+  scheduleAutosave();
+  notice("Drawing renamed to “" + doc.name + "”. Tap File → Save to store it in projects.");
+});
+$("fileInput").addEventListener("change", (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (file) handleImportFile(file);
+});
+window.addEventListener("resize", resize);
+if (window.ResizeObserver) new ResizeObserver(() => resize()).observe($("canvasWrap"));
+window.addEventListener("keydown", (e) => {
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+  else if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
+  else if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); saveProject(false); }
+  else if (e.key === "Delete" || e.key === "Backspace") { if (selectedId) editOps.delete(); }
+  else if (e.key === "Escape") { pending = []; closeSheet(); chooseTool("select"); }
+  else if (e.key === "Enter") finishPending(false);
+  else if (e.key === "+" || e.key === "=") zoomBy(1.2);
+  else if (e.key === "-") zoomBy(1 / 1.2);
+  else if (e.key.startsWith("Arrow") && selectedId) {
+    e.preventDefault();
+    const s = selected(); if (!s || layerLocked(s)) return;
+    const step = settings.snapGrid ? settings.gridSpacing : 1;
+    const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+    const dy = e.key === "ArrowDown" ? -step : e.key === "ArrowUp" ? step : 0;
+    replaceSelected(C.translateEnt(s, dx, dy), "Nudged " + step + " mm.");
+  }
+});
+init();
+
+</script>
+</body>
+</html>
